@@ -8,6 +8,7 @@ const invoicesRouter = require('./routes/invoices');
 const settingsRouter = require('./routes/settings');
 const remindersRouter = require('./routes/reminders');
 const lineItemsRouter = require('./routes/line-items');
+const backupRouter = require('./routes/backup');
 const { startCron } = require('./services/cron');
 
 const app = express();
@@ -22,6 +23,7 @@ app.use('/api/invoices', invoicesRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/reminders', remindersRouter);
 app.use('/api/line-items', lineItemsRouter);
+app.use('/api/backup', backupRouter);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 

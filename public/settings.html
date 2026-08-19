@@ -135,6 +135,21 @@
         </div>
       </div>
     </div>
+
+    <!-- Backup & Export -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#128190;</div> Backup &amp; Export</div>
+      <p class="muted" style="font-size:13px;margin-bottom:16px;">
+        Download a full backup of all your invoices, clients, and settings as a JSON file.
+        Save it to your device for safekeeping.
+      </p>
+      <a id="backupBtn" class="btn" href="/api/backup" download>
+        &#11015; Download Backup
+      </a>
+      <p class="muted" style="font-size:12px;margin-top:10px;">
+        File will be saved as <code>invosis-backup-YYYY-MM-DD.json</code>
+      </p>
+    </div>
   </div>
 
   <script src="/app.js"></script>

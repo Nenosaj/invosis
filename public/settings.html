@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Settings — Invosis" />
+<title>Settings — Invosis</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/index.html">
+      <div class="brand-icon">&#10022;</div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html">Invoices</a>
+      <a href="/clients.html">Clients</a>
+      <a href="/settings.html" class="active">Settings</a>
+    </nav>
+  </div>
+
+  <div class="container">
+    <div class="page-header">
+      <h1>Settings</h1>
+      <button class="btn btn-primary" id="saveBtn">&#10003; Save Settings</button>
+    </div>
+
+    <!-- Business Info -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#127970;</div> Business Info</div>
+      <div class="grid-2">
+        <div class="field"><label>Business / Your Name</label><input id="business_name" placeholder="Your Business Name" /></div>
+        <div class="field"><label>Country</label><input id="business_country" placeholder="Philippines" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Email</label><input id="business_email" type="email" placeholder="you@example.com" /></div>
+        <div class="field"><label>Currency Code</label><input id="currency" placeholder="AUD" style="max-width:160px;" /></div>
+      </div>
+      <div class="field"><label>Invoice Number Prefix (e.g. &ldquo;INV-&rdquo;)</label><input id="invoice_number_prefix" placeholder="INV-" /></div>
+      <div class="field"><label>Default Terms / Payment Info (pre-filled on new invoices)</label><textarea id="default_terms" rows="4"></textarea></div>
+    </div>
+
+    <!-- Reminder Settings -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#9201;</div> Reminder Settings</div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Daily sweep time</label>
+          <input id="reminder_send_time" type="time" />
+          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;">
+            Every day at this time, Invosis checks for overdue and upcoming invoices and sends reminder emails automatically.
+          </div>
+        </div>
+        <div class="field">
+          <label>Remind X days before due date</label>
+          <input id="reminder_days_before_due" type="number" min="1" placeholder="3" style="max-width:120px;" />
+          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;">
+            Clients receive a "due soon" email this many days before their invoice is due.
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:8px;">
+        <label>Reminder cooldown (days)</label>
+        <input id="email_reminder_cooldown_days" type="number" min="1" placeholder="3" style="max-width:120px;" />
+      </div>
+
+      <!-- Cooldown explanation -->
+      <div style="background:#f0f4ff;border:1px solid #c7d2fe;border-radius:8px;padding:14px 16px;margin-top:4px;margin-bottom:16px;">
+        <div style="font-size:12px;font-weight:700;color:#4338ca;margin-bottom:8px;">&#8505; How cooldown works</div>
+        <div style="font-size:12.5px;color:#4b5563;line-height:1.7;">
+          After sending a reminder, Invosis waits this many days before sending another one for the same invoice.<br/>
+          <strong>Example with cooldown = 3 days:</strong>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#4b5563;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:8px;"><span style="background:#4f46e5;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;">Aug 7</span> "Due Soon" email sent</div>
+          <div style="display:flex;align-items:center;gap:8px;padding-left:4px;color:#9ca3af;">&#8594; Aug 8, 9 skipped (cooldown not expired)</div>
+          <div style="display:flex;align-items:center;gap:8px;"><span style="background:#dc2626;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;">Aug 10</span> Due date passes &rarr; "Overdue" email sent</div>
+          <div style="display:flex;align-items:center;gap:8px;padding-left:4px;color:#9ca3af;">&#8594; Aug 11, 12 skipped</div>
+          <div style="display:flex;align-items:center;gap:8px;"><span style="background:#dc2626;color:#fff;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:600;">Aug 13</span> "Overdue" email sent again (3 days passed)</div>
+        </div>
+        <div style="font-size:12px;color:#6b7280;margin-top:10px;">Set to a higher number to send fewer reminders, lower to send more frequently.</div>
+      </div>
+
+      <button class="btn" id="testWebhookBtn">&#9654; Run Reminder Sweep Now</button>
+    </div>
+
+    <!-- Email Settings -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#9993;</div> Email Settings (Gmail / SMTP)</div>
+      <p class="muted" style="font-size:13px;margin-bottom:16px;">
+        When configured, Invosis will automatically email clients when you mark an invoice as Sent,
+        and send reminder emails for overdue &amp; due-soon invoices — no n8n required.
+      </p>
+      <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#92400e;">
+        <strong>Gmail users:</strong> Use your Gmail address as the username and generate an
+        <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#4f46e5;">App Password</a>
+        (requires 2FA). Do <em>not</em> use your regular Gmail password.
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>SMTP Host</label><input id="smtp_host" placeholder="smtp.gmail.com" /></div>
+        <div class="field"><label>SMTP Port</label><input id="smtp_port" placeholder="465" style="max-width:120px;" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Gmail / SMTP Username</label><input id="smtp_user" type="email" placeholder="you@gmail.com" /></div>
+        <div class="field"><label>App Password</label><input id="smtp_pass" type="password" placeholder="xxxx xxxx xxxx xxxx" /></div>
+      </div>
+      <div class="field"><label>Invoice Email Subject</label><input id="email_invoice_subject" placeholder="Invoice {number} from {business}" /></div>
+      <div class="field" style="max-width:200px;"><label>Reminder Cooldown (days)</label><input id="email_reminder_cooldown_days" type="number" placeholder="3" /></div>
+      <button class="btn" id="testEmailBtn">&#9993; Send Test Email to Yourself</button>
+    </div>
+
+    <!-- Saved Line Items -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#127381;</div> Saved Line Item Templates</div>
+      <p class="muted" style="font-size:13px;margin-bottom:16px;">
+        Save frequently used line items. They appear as quick-add chips on the invoice form.
+      </p>
+
+      <!-- Add template form -->
+      <div class="grid-3" style="align-items:flex-end;">
+        <div class="field"><label>Template Name</label><input id="newItemName" placeholder='e.g. "General", "Consulting"' /></div>
+        <div class="field"><label>Default Description</label><input id="newItemDesc" placeholder="Optional description" /></div>
+        <div class="field"><label>Default Rate ($)</label><input id="newItemRate" type="number" step="0.01" placeholder="0.00" /></div>
+      </div>
+      <button class="btn btn-primary" id="addItemTemplateBtn">&#43; Save Template</button>
+
+      <!-- Template list -->
+      <div style="margin-top:20px;">
+        <div id="templateList"></div>
+        <div id="templateEmpty" class="empty-state" style="display:none;padding:28px 0;">
+          <div class="empty-state-sub">No saved templates yet. Add one above.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    var settingFields = [
+      'business_name', 'business_country', 'business_email', 'currency',
+      'invoice_number_prefix', 'default_terms',
+      'reminder_days_before_due', 'reminder_send_time',
+      'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass',
+      'email_invoice_subject', 'email_reminder_cooldown_days'
+    ];
+
+    async function loadSettings() {
+      var settings = await api.get('/api/settings');
+      settingFields.forEach(function(f) {
+        var el = document.getElementById(f);
+        if (el) el.value = settings[f] || '';
+      });
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', async function() {
+      var payload = {};
+      settingFields.forEach(function(f) {
+        var el = document.getElementById(f);
+        if (el) payload[f] = el.value;
+      });
+      await api.put('/api/settings', payload);
+      toast('Settings saved!');
+    });
+
+    document.getElementById('testWebhookBtn').addEventListener('click', async function() {
+      try {
+        var result = await api.post('/api/reminders/trigger');
+        toast('Sweep done: ' + result.overdue_count + ' overdue, ' + result.due_soon_count + ' due soon, ' + result.sent.length + ' reminder(s) sent');
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    });
+
+    document.getElementById('testEmailBtn').addEventListener('click', async function() {
+      try {
+        var btn = document.getElementById('testEmailBtn');
+        btn.textContent = 'Sending...';
+        btn.disabled = true;
+        var result = await api.post('/api/settings/test-email');
+        toast(result.sent ? 'Test email sent! Check your inbox.' : 'Skipped: ' + (result.reason || result.error));
+      } catch (err) {
+        toast('Error: ' + err.message);
+      } finally {
+        var btn = document.getElementById('testEmailBtn');
+        btn.textContent = '\u2709 Send Test Email to Yourself';
+        btn.disabled = false;
+      }
+    });
+
+    // ── Saved Line Item Templates ──
+    async function loadTemplates() {
+      var templates = await api.get('/api/line-items');
+      var list = document.getElementById('templateList');
+      var empty = document.getElementById('templateEmpty');
+      list.innerHTML = '';
+      empty.style.display = templates.length ? 'none' : 'block';
+
+      templates.forEach(function(t) {
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;margin-bottom:8px;';
+        row.innerHTML =
+          '<span class="item-chip" style="cursor:default;pointer-events:none;">' + t.name + (t.rate ? ' <span class="chip-rate">$' + money(t.rate) + '</span>' : '') + '</span>' +
+          '<span style="flex:1;color:var(--text-muted);font-size:13px;">' + (t.description || '&mdash;') + '</span>' +
+          '<button class="btn btn-sm btn-danger" data-del="' + t.id + '">&times; Remove</button>';
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('[data-del]').forEach(function(btn) {
+        btn.addEventListener('click', async function() {
+          if (!confirm('Remove this template?')) return;
+          await api.del('/api/line-items/' + btn.dataset.del);
+          toast('Template removed');
+          loadTemplates();
+        });
+      });
+    }
+
+    document.getElementById('addItemTemplateBtn').addEventListener('click', async function() {
+      var name = document.getElementById('newItemName').value.trim();
+      if (!name) { toast('Template name is required'); return; }
+      try {
+        await api.post('/api/line-items', {
+          name: name,
+          description: document.getElementById('newItemDesc').value.trim(),
+          rate: Number(document.getElementById('newItemRate').value) || 0
+        });
+        document.getElementById('newItemName').value = '';
+        document.getElementById('newItemDesc').value = '';
+        document.getElementById('newItemRate').value = '';
+        toast('Template saved!');
+        loadTemplates();
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    });
+
+    loadSettings();
+    loadTemplates();
+  </script>
+</body>
+</html>

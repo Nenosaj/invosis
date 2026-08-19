@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Create or edit an invoice — Invosis" />
+<title id="pageTitle">New Invoice — Invosis</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/index.html">
+      <div class="brand-icon">&#10022;</div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html">Invoices</a>
+      <a href="/clients.html">Clients</a>
+      <a href="/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <div class="container">
+    <div class="page-header">
+      <div class="row">
+        <a href="/index.html" class="btn btn-sm">&larr; Back</a>
+        <h1 id="formTitle">New Invoice</h1>
+        <div class="status-bar" id="statusActions"></div>
+      </div>
+      <div class="row">
+        <a class="btn" id="viewPdfBtn" style="display:none;" target="_blank">&#128196; View PDF</a>
+        <button class="btn btn-primary" id="saveBtn">&#10003; Save Invoice</button>
+      </div>
+    </div>
+
+    <!-- Client & Dates -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#128100;</div> Invoice Details</div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Client</label>
+          <select id="clientId"></select>
+        </div>
+        <div class="field">
+          <label>Invoice Number</label>
+          <input id="invoiceNumber" placeholder="Auto-generated" disabled style="opacity:0.5;" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label>Date of Issue</label>
+          <input type="date" id="dateOfIssue" />
+        </div>
+        <div class="field">
+          <label>Due Date</label>
+          <input type="date" id="dueDate" />
+        </div>
+        <div class="field">
+          <label>Tax Rate (%)</label>
+          <input type="number" id="taxRate" value="0" step="0.01" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Item Templates Bar -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#9889;</div> Line Items</div>
+
+      <div id="savedItemsBar" class="saved-items-bar" style="display:none;">
+        <span class="saved-items-label">Quick add:</span>
+        <div id="savedChips" class="row" style="gap:6px;flex:1;"></div>
+      </div>
+
+      <div class="items-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th style="width:120px;">Rate</th>
+              <th style="width:90px;">Qty</th>
+              <th class="num" style="width:110px;">Total</th>
+              <th style="width:44px;"></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:12px;">
+        <button class="btn btn-sm" id="addItemBtn">&#43; Add Line Item</button>
+      </div>
+
+      <!-- Totals -->
+      <div style="display:flex;justify-content:flex-end;margin-top:20px;">
+        <div class="totals-box">
+          <div class="total-row">
+            <span class="total-label">Subtotal</span>
+            <span class="total-value" id="sSubtotal">$0.00</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">Tax</span>
+            <span class="total-value" id="sTax">$0.00</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">Total</span>
+            <span class="total-value" id="sTotal">$0.00</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">Amount Paid</span>
+            <span class="total-value">
+              <input type="number" id="amountPaid" value="0" step="0.01" style="width:110px;text-align:right;" />
+            </span>
+          </div>
+          <div class="total-row final">
+            <span>Amount Due</span>
+            <span id="sDue">$0.00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms & Notes -->
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#128203;</div> Terms &amp; Notes</div>
+      <div class="field">
+        <label>Terms / Payment Information</label>
+        <textarea id="terms" rows="4"></textarea>
+      </div>
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="notes" rows="2"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const invoiceId = params.get('id');
+    let itemCounter = 0;
+
+    // ── Saved item templates ──
+    async function loadSavedItems() {
+      const templates = await api.get('/api/line-items');
+      const bar = document.getElementById('savedItemsBar');
+      const chips = document.getElementById('savedChips');
+      chips.innerHTML = '';
+      if (templates.length === 0) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'flex';
+      templates.forEach(function(t) {
+        const chip = document.createElement('button');
+        chip.className = 'item-chip';
+        chip.innerHTML = t.name + (t.rate ? ' <span class="chip-rate">$' + money(t.rate) + '</span>' : '');
+        chip.title = (t.description || t.name) + (t.rate ? ' — $' + money(t.rate) : '');
+        chip.addEventListener('click', function() {
+          addItemRow({ description: t.description || t.name, rate: t.rate, qty: 1 });
+        });
+        chips.appendChild(chip);
+      });
+    }
+
+    // ── Line item rows ──
+    function addItemRow(item) {
+      item = item || {};
+      var id = 'item-' + (itemCounter++);
+      var tr = document.createElement('tr');
+      tr.dataset.id = id;
+
+      var descVal = item.description || '';
+      var subVal = item.sub_description || '';
+      var rateVal = item.rate != null ? item.rate : 0;
+      var qtyVal = item.qty != null ? item.qty : 1;
+
+      tr.innerHTML =
+        '<td>' +
+          '<input type="text" class="i-desc" placeholder="Description" value="' + escAttr(descVal) + '" />' +
+          '<input type="text" class="i-sub" placeholder="Sub-description (optional)" value="' + escAttr(subVal) + '" style="margin-top:4px;" />' +
+        '</td>' +
+        '<td><input type="number" class="i-rate" value="' + rateVal + '" step="0.01" /></td>' +
+        '<td><input type="number" class="i-qty" value="' + qtyVal + '" step="0.01" /></td>' +
+        '<td class="num i-total">$0.00</td>' +
+        '<td><button class="btn btn-sm btn-danger i-remove">&times;</button></td>';
+
+      document.getElementById('itemsBody').appendChild(tr);
+      tr.querySelector('.i-remove').addEventListener('click', function() { tr.remove(); recalc(); });
+      tr.querySelectorAll('.i-rate, .i-qty').forEach(function(el) { el.addEventListener('input', recalc); });
+      recalc();
+
+      // Focus description if empty
+      if (!descVal) tr.querySelector('.i-desc').focus();
+    }
+
+    function escAttr(s) {
+      return String(s).replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function recalc() {
+      var subtotal = 0;
+      document.querySelectorAll('#itemsBody tr').forEach(function(tr) {
+        var rate = Number(tr.querySelector('.i-rate').value) || 0;
+        var qty = Number(tr.querySelector('.i-qty').value) || 0;
+        var lineTotal = rate * qty;
+        tr.querySelector('.i-total').textContent = '$' + money(lineTotal);
+        subtotal += lineTotal;
+      });
+      var taxRate = Number(document.getElementById('taxRate').value) || 0;
+      var amountPaid = Number(document.getElementById('amountPaid').value) || 0;
+      var tax = subtotal * (taxRate / 100);
+      var total = subtotal + tax;
+      var due = Math.max(0, total - amountPaid);
+      document.getElementById('sSubtotal').textContent = '$' + money(subtotal);
+      document.getElementById('sTax').textContent = '$' + money(tax);
+      document.getElementById('sTotal').textContent = '$' + money(total);
+      document.getElementById('sDue').textContent = '$' + money(due);
+    }
+
+    function collectItems() {
+      var items = [];
+      document.querySelectorAll('#itemsBody tr').forEach(function(tr) {
+        var description = tr.querySelector('.i-desc').value.trim();
+        if (!description) return;
+        items.push({
+          description: description,
+          sub_description: tr.querySelector('.i-sub').value.trim(),
+          rate: Number(tr.querySelector('.i-rate').value) || 0,
+          qty: Number(tr.querySelector('.i-qty').value) || 0
+        });
+      });
+      return items;
+    }
+
+    async function loadClients(selectedId) {
+      var clients = await api.get('/api/clients');
+      var select = document.getElementById('clientId');
+      if (clients.length === 0) {
+        select.innerHTML = '<option value="">No clients yet — add one first</option>';
+      } else {
+        select.innerHTML = clients.map(function(c) {
+          return '<option value="' + c.id + '">' + c.name + '</option>';
+        }).join('');
+        if (selectedId) select.value = selectedId;
+      }
+    }
+
+    function renderStatusActions(invoice) {
+      var el = document.getElementById('statusActions');
+      if (!invoice) { el.innerHTML = ''; return; }
+      el.innerHTML = badge(invoice.status);
+      if (invoice.status === 'draft') {
+        var btn = document.createElement('button');
+        btn.className = 'btn btn-sm';
+        btn.textContent = 'Mark as Sent';
+        btn.onclick = async function() { await api.post('/api/invoices/' + invoiceId + '/send'); location.reload(); };
+        el.appendChild(btn);
+      }
+      if (invoice.status === 'sent' || invoice.status === 'overdue') {
+        var btn2 = document.createElement('button');
+        btn2.className = 'btn btn-sm';
+        btn2.textContent = 'Mark as Paid';
+        btn2.onclick = async function() { await api.post('/api/invoices/' + invoiceId + '/mark-paid'); location.reload(); };
+        el.appendChild(btn2);
+      }
+    }
+
+    async function loadInvoice() {
+      if (!invoiceId) {
+        document.getElementById('dateOfIssue').value = todayISO();
+        var due = new Date();
+        due.setDate(due.getDate() + 14);
+        document.getElementById('dueDate').value = due.toISOString().slice(0, 10);
+        var settings = await api.get('/api/settings');
+        document.getElementById('terms').value = settings.default_terms || '';
+        addItemRow();
+        return;
+      }
+      document.getElementById('formTitle').textContent = 'Edit Invoice';
+      document.title = 'Edit Invoice — Invosis';
+      var invoice = await api.get('/api/invoices/' + invoiceId);
+      await loadClients(invoice.client_id);
+      document.getElementById('invoiceNumber').value = invoice.invoice_number;
+      document.getElementById('dateOfIssue').value = invoice.date_of_issue;
+      document.getElementById('dueDate').value = invoice.due_date;
+      document.getElementById('taxRate').value = invoice.subtotal ? ((invoice.tax / invoice.subtotal) * 100).toFixed(2) : 0;
+      document.getElementById('amountPaid').value = invoice.amount_paid;
+      document.getElementById('terms').value = invoice.terms || '';
+      document.getElementById('notes').value = invoice.notes || '';
+      invoice.items.forEach(function(it) { addItemRow(it); });
+      renderStatusActions(invoice);
+      var pdfBtn = document.getElementById('viewPdfBtn');
+      pdfBtn.style.display = 'inline-flex';
+      pdfBtn.href = '/api/invoices/' + invoiceId + '/pdf';
+    }
+
+    document.getElementById('addItemBtn').addEventListener('click', function() { addItemRow(); });
+    document.getElementById('taxRate').addEventListener('input', recalc);
+    document.getElementById('amountPaid').addEventListener('input', recalc);
+
+    document.getElementById('saveBtn').addEventListener('click', async function() {
+      var clientId = document.getElementById('clientId').value;
+      if (!clientId) { toast('Select or create a client first'); return; }
+      var payload = {
+        client_id: Number(clientId),
+        date_of_issue: document.getElementById('dateOfIssue').value,
+        due_date: document.getElementById('dueDate').value,
+        tax_rate: Number(document.getElementById('taxRate').value) || 0,
+        amount_paid: Number(document.getElementById('amountPaid').value) || 0,
+        terms: document.getElementById('terms').value,
+        notes: document.getElementById('notes').value,
+        items: collectItems()
+      };
+      if (payload.items.length === 0) { toast('Add at least one line item'); return; }
+      try {
+        if (invoiceId) {
+          await api.put('/api/invoices/' + invoiceId, payload);
+          toast('Invoice updated!');
+        } else {
+          var created = await api.post('/api/invoices', payload);
+          toast('Invoice created!');
+          location.href = '/invoice-form.html?id=' + created.id;
+          return;
+        }
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
+    });
+
+    (async function() {
+      if (!invoiceId) await loadClients();
+      await Promise.all([loadInvoice(), loadSavedItems()]);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Manage clients — Invosis" />
+<title>Clients — Invosis</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/index.html">
+      <div class="brand-icon">&#10022;</div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html">Invoices</a>
+      <a href="/clients.html" class="active">Clients</a>
+      <a href="/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <div class="container">
+    <div class="page-header">
+      <h1>Clients</h1>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#43;</div> Add Client</div>
+      <div class="grid-2">
+        <div class="field"><label>Name</label><input id="newName" placeholder="Client name" /></div>
+        <div class="field"><label>Email</label><input id="newEmail" type="email" placeholder="client@example.com" /></div>
+      </div>
+      <div class="field"><label>Address</label><textarea id="newAddress" rows="2" placeholder="Street, City, State, Postcode"></textarea></div>
+      <button class="btn btn-primary" id="addBtn">&#43; Add Client</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><div class="icon">&#128101;</div> All Clients</div>
+      <div class="items-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Address</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="clientBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-state-icon">&#128101;</div>
+        <div class="empty-state-title">No clients yet</div>
+        <div class="empty-state-sub">Add your first client above to get started.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    async function loadClients() {
+      var clients = await api.get('/api/clients');
+      var body = document.getElementById('clientBody');
+      body.innerHTML = '';
+      document.getElementById('emptyState').style.display = clients.length ? 'none' : 'block';
+      for (var i = 0; i < clients.length; i++) {
+        var c = clients[i];
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><strong>' + c.name + '</strong></td>' +
+          '<td class="muted">' + (c.email || '&mdash;') + '</td>' +
+          '<td class="muted" style="white-space:pre-wrap;font-size:12px;">' + (c.address || '&mdash;') + '</td>' +
+          '<td><button class="btn btn-sm btn-danger" data-del="' + c.id + '">&times; Delete</button></td>';
+        body.appendChild(tr);
+      }
+      body.querySelectorAll('[data-del]').forEach(function(btn) {
+        btn.addEventListener('click', async function() {
+          if (!confirm('Delete this client? Their invoices will remain but reference a missing client.')) return;
+          try {
+            await api.del('/api/clients/' + btn.dataset.del);
+            loadClients();
+          } catch (err) { toast('Error: ' + err.message); }
+        });
+      });
+    }
+
+    document.getElementById('addBtn').addEventListener('click', async function() {
+      var name = document.getElementById('newName').value.trim();
+      if (!name) { toast('Name is required'); return; }
+      await api.post('/api/clients', {
+        name: name,
+        email: document.getElementById('newEmail').value.trim(),
+        address: document.getElementById('newAddress').value.trim()
+      });
+      document.getElementById('newName').value = '';
+      document.getElementById('newEmail').value = '';
+      document.getElementById('newAddress').value = '';
+      toast('Client added!');
+      loadClients();
+    });
+
+    loadClients();
+  </script>
+</body>
+</html>

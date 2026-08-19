@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Invosis — Beautiful self-hosted invoicing with n8n automation" />
+<title>Invoices — Invosis</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <a class="brand" href="/index.html">
+      <div class="brand-icon">&#10022;</div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html" class="active">Invoices</a>
+      <a href="/clients.html">Clients</a>
+      <a href="/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <div class="container">
+    <div class="page-header">
+      <h1>Invoices</h1>
+      <div class="row filter-bar">
+        <select id="statusFilter">
+          <option value="">All statuses</option>
+          <option value="draft">Draft</option>
+          <option value="sent">Sent</option>
+          <option value="overdue">Overdue</option>
+          <option value="paid">Paid</option>
+          <option value="void">Void</option>
+        </select>
+        <a class="btn btn-primary" href="/invoice-form.html">&#43; New Invoice</a>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Invoices</div>
+        <div class="stat-value" id="sTotalCount">&#8212;</div>
+        <div class="stat-icon">&#128190;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Outstanding</div>
+        <div class="stat-value" id="sOutstanding">&#8212;</div>
+        <div class="stat-icon">&#8987;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Overdue</div>
+        <div class="stat-value red" id="sOverdue">&#8212;</div>
+        <div class="stat-icon">&#9888;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Paid This Month</div>
+        <div class="stat-value green" id="sPaid">&#8212;</div>
+        <div class="stat-icon">&#10003;</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <div class="icon">&#128203;</div>
+        Invoice List
+      </div>
+      <div class="items-table-wrap">
+        <table id="invoiceTable">
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Client</th>
+              <th>Issued</th>
+              <th>Due</th>
+              <th>Status</th>
+              <th class="num">Total</th>
+              <th class="num">Due</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="invoiceBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state" style="display:none;">
+        <div class="empty-state-icon">&#128190;</div>
+        <div class="empty-state-title">No invoices yet</div>
+        <div class="empty-state-sub">Create your first invoice to get started.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script>
+    async function loadInvoices() {
+      const status = document.getElementById('statusFilter').value;
+      const url = status ? '/api/invoices?status=' + encodeURIComponent(status) : '/api/invoices';
+      const invoices = await api.get(url);
+      const body = document.getElementById('invoiceBody');
+      body.innerHTML = '';
+      document.getElementById('emptyState').style.display = invoices.length ? 'none' : 'block';
+
+      let totalOutstanding = 0, overdueCount = 0, paidThisMonth = 0;
+      const thisMonth = new Date().toISOString().slice(0, 7);
+
+      for (const inv of invoices) {
+        if (inv.status === 'sent' || inv.status === 'overdue') totalOutstanding += inv.amount_due;
+        if (inv.status === 'overdue' || (inv.status === 'sent' && inv.due_date < todayISO())) overdueCount++;
+        if (inv.status === 'paid' && inv.updated_at && inv.updated_at.startsWith(thisMonth)) paidThisMonth += inv.total;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><a href="/invoice-form.html?id=' + inv.id + '">' + inv.invoice_number + '</a></td>' +
+          '<td>' + (inv.client ? inv.client.name : '<span class="muted">&mdash;</span>') + '</td>' +
+          '<td class="muted">' + inv.date_of_issue + '</td>' +
+          '<td class="muted">' + inv.due_date + '</td>' +
+          '<td>' + badge(inv.status) + '</td>' +
+          '<td class="num">$' + money(inv.total) + '</td>' +
+          '<td class="num">$' + money(inv.amount_due) + '</td>' +
+          '<td><div class="row">' +
+            '<a class="btn btn-sm" href="/api/invoices/' + inv.id + '/pdf" target="_blank">PDF</a>' +
+            '<button class="btn btn-sm btn-danger" data-del="' + inv.id + '">&times;</button>' +
+          '</div></td>';
+        body.appendChild(tr);
+      }
+
+      document.getElementById('sTotalCount').textContent = invoices.length;
+      document.getElementById('sOutstanding').textContent = '$' + money(totalOutstanding);
+      document.getElementById('sOverdue').textContent = overdueCount;
+      document.getElementById('sPaid').textContent = '$' + money(paidThisMonth);
+
+      body.querySelectorAll('[data-del]').forEach(function(btn) {
+        btn.addEventListener('click', async function() {
+          if (!confirm('Delete this invoice?')) return;
+          await api.del('/api/invoices/' + btn.dataset.del);
+          loadInvoices();
+        });
+      });
+    }
+
+    document.getElementById('statusFilter').addEventListener('change', loadInvoices);
+    loadInvoices();
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  invosis:
+    build: .
+    container_name: invosis
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - invosis-data:/app/data
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+
+volumes:
+  invosis-data:

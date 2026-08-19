@@ -1,0 +1,231 @@
+{
+  "name": "Invosis — Invoice Events",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-0001-0001-000000000001",
+      "name": "Webhook — Invosis Events",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "invosis-invoice-events"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={ \"ok\": true }",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0002-0002-0002-000000000002",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [480, 160]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.event }}", "rightValue": "invoice.created", "operator": { "type": "string", "operation": "equals" } }],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "created"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.event }}", "rightValue": "invoice.sent", "operator": { "type": "string", "operation": "equals" } }],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sent"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.event }}", "rightValue": "invoice.paid", "operator": { "type": "string", "operation": "equals" } }],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "paid"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.event }}", "rightValue": "reminder.due_soon", "operator": { "type": "string", "operation": "equals" } }],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "due_soon"
+            },
+            {
+              "conditions": {
+                "options": { "caseSensitive": true },
+                "conditions": [{ "leftValue": "={{ $json.event }}", "rightValue": "reminder.overdue", "operator": { "type": "string", "operation": "equals" } }],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "overdue"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-0003-0003-000000000003",
+      "name": "Route by Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [700, 300]
+    },
+    {
+      "parameters": { "jsCode": "const inv = $input.first().json.invoice || $input.first().json;\nreturn [{ json: { text: `New Invoice Created\\n- Invoice: ${inv.invoice_number}\\n- Client: ${inv.client?.name ?? 'Unknown'}\\n- Amount: $${Number(inv.total).toFixed(2)} ${inv.currency || ''}\\n- Due: ${inv.due_date}` } }];" },
+      "id": "a1b2c3d4-0010-0010-0010-000000000010",
+      "name": "Format: Created",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 80]
+    },
+    {
+      "parameters": { "jsCode": "const inv = $input.first().json.invoice || $input.first().json;\nreturn [{ json: { text: `Invoice Sent\\n- Invoice: ${inv.invoice_number}\\n- Client: ${inv.client?.name ?? 'Unknown'}\\n- Amount: $${Number(inv.total).toFixed(2)}\\n- Due: ${inv.due_date}` } }];" },
+      "id": "a1b2c3d4-0011-0011-0011-000000000011",
+      "name": "Format: Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 200]
+    },
+    {
+      "parameters": { "jsCode": "const inv = $input.first().json.invoice || $input.first().json;\nreturn [{ json: { text: `Payment Received!\\n- Invoice: ${inv.invoice_number}\\n- Client: ${inv.client?.name ?? 'Unknown'}\\n- Amount Paid: $${Number(inv.amount_paid).toFixed(2)}` } }];" },
+      "id": "a1b2c3d4-0012-0012-0012-000000000012",
+      "name": "Format: Paid",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 320]
+    },
+    {
+      "parameters": { "jsCode": "const inv = $input.first().json.invoice || $input.first().json;\nreturn [{ json: { text: `Invoice Due Soon\\n- Invoice: ${inv.invoice_number}\\n- Client: ${inv.client?.name ?? 'Unknown'}\\n- Amount Due: $${Number(inv.amount_due).toFixed(2)}\\n- Due Date: ${inv.due_date}` } }];" },
+      "id": "a1b2c3d4-0013-0013-0013-000000000013",
+      "name": "Format: Due Soon",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 440]
+    },
+    {
+      "parameters": { "jsCode": "const inv = $input.first().json.invoice || $input.first().json;\nreturn [{ json: { text: `OVERDUE Invoice\\n- Invoice: ${inv.invoice_number}\\n- Client: ${inv.client?.name ?? 'Unknown'}\\n- Amount Due: $${Number(inv.amount_due).toFixed(2)}\\n- Was due: ${inv.due_date}\\nPlease follow up immediately.` } }];" },
+      "id": "a1b2c3d4-0014-0014-0014-000000000014",
+      "name": "Format: Overdue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 560]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0020-0020-0020-000000000020",
+      "name": "Notify: Created",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 80]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0021-0021-0021-000000000021",
+      "name": "Notify: Sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 200]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0022-0022-0022-000000000022",
+      "name": "Notify: Paid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 320]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0023-0023-0023-000000000023",
+      "name": "Notify: Due Soon",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 440]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0024-0024-0024-000000000024",
+      "name": "Notify: Overdue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1220, 560]
+    },
+    {
+      "parameters": { "rule": { "interval": [{ "field": "hours", "hoursInterval": 24 }] } },
+      "id": "a1b2c3d4-0030-0030-0030-000000000030",
+      "name": "Daily Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 740]
+    },
+    {
+      "parameters": { "url": "http://localhost:3000/api/reminders/due", "options": {} },
+      "id": "a1b2c3d4-0031-0031-0031-000000000031",
+      "name": "Poll Invosis — Due Invoices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 740]
+    },
+    {
+      "parameters": { "jsCode": "const data = $input.first().json;\nconst overdue = data.overdue || [];\nconst dueSoon = data.due_soon || [];\nlet lines = ['Invosis Daily Sweep'];\nif (overdue.length === 0 && dueSoon.length === 0) {\n  lines.push('Nothing overdue or due soon. All clear!');\n} else {\n  if (overdue.length) {\n    lines.push(`Overdue (${overdue.length}):`);\n    overdue.forEach(inv => lines.push(`  - ${inv.invoice_number} - ${inv.client?.name} - $${Number(inv.amount_due).toFixed(2)} (due ${inv.due_date})`));\n  }\n  if (dueSoon.length) {\n    lines.push(`Due Soon (${dueSoon.length}):`);\n    dueSoon.forEach(inv => lines.push(`  - ${inv.invoice_number} - ${inv.client?.name} - $${Number(inv.amount_due).toFixed(2)} (due ${inv.due_date})`));\n  }\n}\nreturn [{ json: { text: lines.join('\\n') } }];" },
+      "id": "a1b2c3d4-0032-0032-0032-000000000032",
+      "name": "Format Daily Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 740]
+    },
+    {
+      "parameters": { "url": "YOUR_SLACK_WEBHOOK_URL", "sendBody": true, "bodyParameters": { "parameters": [{ "name": "text", "value": "={{ $json.text }}" }] }, "options": {} },
+      "id": "a1b2c3d4-0033-0033-0033-000000000033",
+      "name": "Send Daily Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 740]
+    }
+  ],
+  "connections": {
+    "Webhook — Invosis Events": {
+      "main": [[
+        { "node": "Respond OK", "type": "main", "index": 0 },
+        { "node": "Route by Event", "type": "main", "index": 0 }
+      ]]
+    },
+    "Route by Event": {
+      "main": [
+        [{ "node": "Format: Created",  "type": "main", "index": 0 }],
+        [{ "node": "Format: Sent",     "type": "main", "index": 0 }],
+        [{ "node": "Format: Paid",     "type": "main", "index": 0 }],
+        [{ "node": "Format: Due Soon", "type": "main", "index": 0 }],
+        [{ "node": "Format: Overdue",  "type": "main", "index": 0 }]
+      ]
+    },
+    "Format: Created":             { "main": [[{ "node": "Notify: Created",             "type": "main", "index": 0 }]] },
+    "Format: Sent":                { "main": [[{ "node": "Notify: Sent",                "type": "main", "index": 0 }]] },
+    "Format: Paid":                { "main": [[{ "node": "Notify: Paid",                "type": "main", "index": 0 }]] },
+    "Format: Due Soon":            { "main": [[{ "node": "Notify: Due Soon",            "type": "main", "index": 0 }]] },
+    "Format: Overdue":             { "main": [[{ "node": "Notify: Overdue",             "type": "main", "index": 0 }]] },
+    "Daily Trigger":               { "main": [[{ "node": "Poll Invosis — Due Invoices", "type": "main", "index": 0 }]] },
+    "Poll Invosis — Due Invoices": { "main": [[{ "node": "Format Daily Summary",        "type": "main", "index": 0 }]] },
+    "Format Daily Summary":        { "main": [[{ "node": "Send Daily Summary",          "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "invosis-workflow-001",
+  "tags": [{ "name": "invosis" }]
+}

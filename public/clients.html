@@ -6,6 +6,26 @@
 <meta name="description" content="Manage clients — Invosis" />
 <title>Clients — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
+<style>
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+  }
+  .user-chip { font-size: 13px; color: var(--text-muted, #888); }
+  .btn-logout {
+    padding: 5px 14px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 7px;
+    color: #ccc;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+</style>
 </head>
 <body>
   <div class="topbar">
@@ -17,7 +37,13 @@
       <a href="/index.html">Invoices</a>
       <a href="/clients.html" class="active">Clients</a>
       <a href="/settings.html">Settings</a>
+      <a href="/users.html" id="navUsers" style="display:none;">Users</a>
+      <a href="/help.html">Help</a>
     </nav>
+    <div class="topbar-right">
+      <span class="user-chip" id="topbarUser"></span>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+    </div>
   </div>
 
   <div class="container">
@@ -99,6 +125,27 @@
       document.getElementById('newAddress').value = '';
       toast('Client added!');
       loadClients();
+    });
+
+
+    // ── Auth guard + topbar ──
+    (async function authInit() {
+      try {
+        var me = await api.get('/api/auth/me');
+        if (!me || !me.id) { location.href = '/login.html'; return; }
+        document.getElementById('topbarUser').textContent = me.name || me.email;
+        if (me.role === 'admin') {
+          var nu = document.getElementById('navUsers');
+          if (nu) nu.style.display = '';
+        }
+      } catch (e) {
+        location.href = '/login.html';
+      }
+    })();
+
+    document.getElementById('logoutBtn').addEventListener('click', async function() {
+      try { await api.post('/api/auth/logout'); } catch (e) {}
+      location.href = '/login.html';
     });
 
     loadClients();

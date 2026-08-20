@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const session = require('express-session');
+const SQLiteStore = require('connect-sqlite3')(session);
 
 const clientsRouter = require('./routes/clients');
 const invoicesRouter = require('./routes/invoices');
@@ -9,23 +11,62 @@ const settingsRouter = require('./routes/settings');
 const remindersRouter = require('./routes/reminders');
 const lineItemsRouter = require('./routes/line-items');
 const backupRouter = require('./routes/backup');
+const authRouter = require('./routes/auth');
+const usersRouter = require('./routes/users');
+const { requireLogin, requireAdmin } = require('./middleware/auth');
 const { startCron } = require('./services/cron');
+
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'public')));
 
-app.use('/api/clients', clientsRouter);
-app.use('/api/invoices', invoicesRouter);
-app.use('/api/settings', settingsRouter);
-app.use('/api/reminders', remindersRouter);
-app.use('/api/line-items', lineItemsRouter);
-app.use('/api/backup', backupRouter);
+// Session middleware
+app.use(session({
+  store: new SQLiteStore({ db: 'sessions.db', dir: DATA_DIR }),
+  secret: process.env.SESSION_SECRET || 'invosis-secret-change-me-in-production',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+  }
+}));
+
+// Public pages (no auth required) — served before requireLogin
+// login.html and setup.html are served as static files
+
+// Auth routes — public (no requireLogin)
+app.use('/api/auth', authRouter);
+
+// All other API routes require login
+app.use('/api/clients', requireLogin, clientsRouter);
+app.use('/api/invoices', requireLogin, invoicesRouter);
+app.use('/api/settings', requireLogin, requireAdmin, settingsRouter);
+app.use('/api/reminders', requireLogin, remindersRouter);
+app.use('/api/line-items', requireLogin, lineItemsRouter);
+app.use('/api/backup', requireLogin, backupRouter);
+app.use('/api/users', requireLogin, usersRouter);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+
+// Protected HTML pages — redirect to login if not authenticated
+const protectedPages = ['/index.html', '/clients.html', '/invoice-form.html', '/settings.html', '/users.html'];
+protectedPages.forEach(page => {
+  app.get(page, requireLogin, (req, res, next) => next());
+});
+
+// Static files served after auth checks
+app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Root redirect
+app.get('/', (req, res) => {
+  if (req.session && req.session.userId) return res.redirect('/index.html');
+  res.redirect('/login.html');
+});
 
 app.listen(PORT, () => {
   console.log(`Invosis listening on http://localhost:${PORT}`);

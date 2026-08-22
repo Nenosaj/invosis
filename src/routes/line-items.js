@@ -12,12 +12,12 @@ router.get('/', (req, res) => {
 // POST /api/line-items — create a template for current user
 router.post('/', (req, res) => {
   const userId = req.session.userId;
-  const { name, description, rate } = req.body || {};
+  const { name, description, sub_description, rate } = req.body || {};
   if (!name || !name.trim()) return res.status(400).json({ error: 'name is required' });
   try {
     const info = db.prepare(
-      'INSERT INTO line_item_templates (user_id, name, description, rate) VALUES (?, ?, ?, ?)'
-    ).run(userId, name.trim(), (description || '').trim(), Number(rate) || 0);
+      'INSERT INTO line_item_templates (user_id, name, description, sub_description, rate) VALUES (?, ?, ?, ?, ?)'
+    ).run(userId, name.trim(), (description || '').trim(), (sub_description || '').trim(), Number(rate) || 0);
     const row = db.prepare('SELECT * FROM line_item_templates WHERE id = ? AND user_id = ?').get(info.lastInsertRowid, userId);
     res.status(201).json(row);
   } catch (err) {

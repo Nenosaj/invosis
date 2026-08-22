@@ -108,10 +108,13 @@
       </p>
 
       <!-- Add template form -->
-      <div class="grid-3" style="align-items:flex-end;">
+      <div class="grid-2">
         <div class="field"><label>Template Name</label><input id="newItemName" placeholder='e.g. "General", "Consulting"' /></div>
-        <div class="field"><label>Default Description</label><input id="newItemDesc" placeholder="Optional description" /></div>
         <div class="field"><label>Default Rate ($)</label><input id="newItemRate" type="number" step="0.01" placeholder="0.00" /></div>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="field"><label>Main Description</label><input id="newItemDesc" placeholder="e.g. Monthly Retainer" /></div>
+        <div class="field"><label>Sub-description (optional)</label><input id="newItemSubDesc" placeholder="e.g. 20 hours support & maintenance" /></div>
       </div>
       <button class="btn btn-primary" id="addItemTemplateBtn" style="margin-top:12px;"><i data-lucide="plus" style="width:14px;height:14px;margin-right:4px;"></i> Save Template</button>
 
@@ -208,7 +211,10 @@
         row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;';
         row.innerHTML =
           '<span class="item-chip" style="cursor:default;pointer-events:none;">' + escHtml(t.name) + (t.rate ? ' <span class="chip-rate">$' + money(t.rate) + '</span>' : '') + '</span>' +
-          '<span style="flex:1;color:var(--text-muted);font-size:13px;">' + (t.description ? escHtml(t.description) : '&mdash;') + '</span>' +
+          '<div style="flex:1;display:flex;flex-direction:column;gap:2px;">' +
+            '<span style="font-size:13.5px;color:var(--text);font-weight:500;">' + (t.description ? escHtml(t.description) : '&mdash;') + '</span>' +
+            (t.sub_description ? '<span style="font-size:12px;color:var(--text-muted);">' + escHtml(t.sub_description) + '</span>' : '') +
+          '</div>' +
           '<button class="btn btn-sm btn-danger" data-del="' + t.id + '"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>';
         list.appendChild(row);
       });
@@ -237,10 +243,12 @@
         await api.post('/api/line-items', {
           name: name,
           description: document.getElementById('newItemDesc').value.trim(),
+          sub_description: document.getElementById('newItemSubDesc').value.trim(),
           rate: Number(document.getElementById('newItemRate').value) || 0
         });
         document.getElementById('newItemName').value = '';
         document.getElementById('newItemDesc').value = '';
+        document.getElementById('newItemSubDesc').value = '';
         document.getElementById('newItemRate').value = '';
         toast('Template saved!');
         loadTemplates();

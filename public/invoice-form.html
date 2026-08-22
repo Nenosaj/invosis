@@ -294,7 +294,7 @@
       }
       if (invoice.status === 'sent' || invoice.status === 'overdue') {
         var btn2 = document.createElement('button');
-        btn2.className = 'btn btn-sm';
+        btn2.className = 'btn btn-sm btn-primary';
         btn2.innerHTML = '<i data-lucide="check-circle" style="width:13px;height:13px;margin-right:3px;"></i> Mark as Paid';
         btn2.onclick = async function() {
           btn2.disabled = true;
@@ -308,6 +308,43 @@
           }
         };
         el.appendChild(btn2);
+
+        var btnRevertDraft = document.createElement('button');
+        btnRevertDraft.className = 'btn btn-sm';
+        btnRevertDraft.title = 'Revert back to draft';
+        btnRevertDraft.innerHTML = '<i data-lucide="undo" style="width:13px;height:13px;margin-right:3px;"></i> Revert to Draft';
+        btnRevertDraft.onclick = async function() {
+          if (!confirm('Revert this invoice back to Draft?')) return;
+          btnRevertDraft.disabled = true;
+          try {
+            await api.post('/api/invoices/' + invoiceId + '/revert-draft');
+            toast('Reverted to draft');
+            setTimeout(function() { location.reload(); }, 500);
+          } catch(e) {
+            toast('Error: ' + e.message);
+            btnRevertDraft.disabled = false;
+          }
+        };
+        el.appendChild(btnRevertDraft);
+      }
+      if (invoice.status === 'paid') {
+        var btnUnmark = document.createElement('button');
+        btnUnmark.className = 'btn btn-sm';
+        btnUnmark.title = 'Revert paid status';
+        btnUnmark.innerHTML = '<i data-lucide="rotate-ccw" style="width:13px;height:13px;margin-right:3px;"></i> Mark as Unpaid';
+        btnUnmark.onclick = async function() {
+          if (!confirm('Revert this invoice back to unpaid?')) return;
+          btnUnmark.disabled = true;
+          try {
+            await api.post('/api/invoices/' + invoiceId + '/unmark-paid');
+            toast('Reverted to unpaid');
+            setTimeout(function() { location.reload(); }, 500);
+          } catch(e) {
+            toast('Error: ' + e.message);
+            btnUnmark.disabled = false;
+          }
+        };
+        el.appendChild(btnUnmark);
       }
       lucide.createIcons();
     }

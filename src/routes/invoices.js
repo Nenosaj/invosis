@@ -241,6 +241,32 @@ router.post('/:id/mark-paid', (req, res) => {
   res.json(invoice);
 });
 
+// POST /api/invoices/:id/unmark-paid — Reverts a paid invoice back to unpaid (sent or overdue)
+router.post('/:id/unmark-paid', (req, res) => {
+  const userId = req.session.userId;
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  if (!existing) return res.status(404).json({ error: 'Invoice not found' });
+  const today = new Date().toISOString().slice(0, 10);
+  const newStatus = existing.due_date < today ? 'overdue' : 'sent';
+  db.prepare(`
+    UPDATE invoices SET amount_paid = 0, amount_due = total, status = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?
+  `).run(newStatus, req.params.id, userId);
+  const invoice = getFullInvoice(req.params.id, userId);
+  res.json(invoice);
+});
+
+// POST /api/invoices/:id/revert-draft — Reverts an invoice back to draft
+router.post('/:id/revert-draft', (req, res) => {
+  const userId = req.session.userId;
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  if (!existing) return res.status(404).json({ error: 'Invoice not found' });
+  db.prepare(`
+    UPDATE invoices SET status = 'draft', updated_at = datetime('now') WHERE id = ? AND user_id = ?
+  `).run(req.params.id, userId);
+  const invoice = getFullInvoice(req.params.id, userId);
+  res.json(invoice);
+});
+
 // GET /api/invoices/:id/pdf
 router.get('/:id/pdf', async (req, res) => {
   const userId = req.session.userId;

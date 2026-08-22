@@ -48,14 +48,12 @@ function generatePdfBuffer(invoice, settings) {
 async function sendInvoiceEmail(invoice, settings) {
   const transporter = createTransporter(settings);
   if (!transporter) {
-    console.log('[email] Skipping — SMTP not configured');
-    return { skipped: true, reason: 'SMTP not configured' };
+    throw new Error('SMTP email is not configured in Settings. Please set up your email credentials first.');
   }
 
   const clientEmail = invoice.client && invoice.client.email;
   if (!clientEmail) {
-    console.log(`[email] Skipping invoice ${invoice.invoice_number} — client has no email`);
-    return { skipped: true, reason: 'Client has no email' };
+    throw new Error('Contact does not have an email address configured.');
   }
 
   const fromName = settings.business_name || 'Invosis';
@@ -99,28 +97,38 @@ async function sendInvoiceEmail(invoice, settings) {
             <td style="font-size:14px;color:#1f2937;font-weight:600;text-align:right;padding:4px 0;">${invoice.invoice_number}</td>
           </tr>
           <tr>
-            <td style="font-size:12px;color:#9ca3af;padding:4px 0;text-transform:uppercase;letter-spacing:0.05em;">Issue Date</td>
+            <td style="font-size:12px;color:#9ca3af;padding:4px 0;text-transform:uppercase;letter-spacing:0.05em;">Date of Issue</td>
             <td style="font-size:14px;color:#1f2937;text-align:right;padding:4px 0;">${invoice.date_of_issue}</td>
           </tr>
           <tr>
             <td style="font-size:12px;color:#9ca3af;padding:4px 0;text-transform:uppercase;letter-spacing:0.05em;">Due Date</td>
             <td style="font-size:14px;color:#1f2937;font-weight:600;text-align:right;padding:4px 0;">${invoice.due_date}</td>
           </tr>
-          <tr><td colspan="2" style="border-top:1px solid #e8eaed;padding-top:12px;margin-top:8px;"></td></tr>
-          <tr>
-            <td style="font-size:14px;color:#1f2937;font-weight:700;padding:4px 0;">Amount Due</td>
-            <td style="font-size:20px;color:#4f46e5;font-weight:800;text-align:right;padding:4px 0;">${currency} $${Number(invoice.amount_due).toLocaleString('en-AU', { minimumFractionDigits: 2 })}</td>
+          <tr style="border-top:1px solid #e8eaed;">
+            <td style="font-size:14px;color:#1f2937;font-weight:700;padding:12px 0 4px;">Total</td>
+            <td style="font-size:18px;color:#4f46e5;font-weight:800;text-align:right;padding:12px 0 4px;">$${Number(invoice.total || 0).toFixed(2)} ${currency}</td>
           </tr>
+          ${invoice.amount_paid > 0 ? `
+          <tr>
+            <td style="font-size:12px;color:#059669;padding:2px 0;">Amount Paid</td>
+            <td style="font-size:13px;color:#059669;text-align:right;padding:2px 0;">-$${Number(invoice.amount_paid).toFixed(2)}</td>
+          </tr>
+          <tr>
+            <td style="font-size:14px;color:#dc2626;font-weight:700;padding:4px 0;">Amount Due</td>
+            <td style="font-size:16px;color:#dc2626;font-weight:800;text-align:right;padding:4px 0;">$${Number(invoice.amount_due).toFixed(2)} ${currency}</td>
+          </tr>` : ''}
         </table>
       </div>
 
       ${invoice.terms ? `
-      <div style="margin-bottom:24px;">
-        <div style="font-size:12px;color:#9ca3af;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px;">Payment Information</div>
-        <div style="font-size:13px;color:#4b5563;white-space:pre-line;line-height:1.6;">${invoice.terms}</div>
+      <div style="background:#f9fafb;border-radius:8px;padding:16px;margin-bottom:20px;font-size:13px;color:#4b5563;white-space:pre-wrap;">
+        <strong>Payment Instructions:</strong><br/>
+        ${invoice.terms}
       </div>` : ''}
 
-      ${invoice.notes ? `<p style="color:#6b7280;font-size:13px;font-style:italic;">${invoice.notes}</p>` : ''}
+      <p style="color:#6b7280;font-size:13px;margin:0;">
+        A PDF copy is attached for your records. If you have any questions, please reply to this email.
+      </p>
 
       <p style="color:#9ca3af;font-size:12px;margin-top:24px;border-top:1px solid #e8eaed;padding-top:16px;">
         ${fromName}${settings.business_email ? ` &bull; <a href="mailto:${settings.business_email}" style="color:#4f46e5;">${settings.business_email}</a>` : ''}
@@ -142,14 +150,9 @@ async function sendInvoiceEmail(invoice, settings) {
     }] : [],
   };
 
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`[email] Invoice email sent to ${clientEmail} — ${info.messageId}`);
-    return { sent: true, to: clientEmail, messageId: info.messageId };
-  } catch (err) {
-    console.error(`[email] Failed to send invoice email to ${clientEmail}:`, err.message);
-    return { sent: false, error: err.message };
-  }
+  const info = await transporter.sendMail(mailOptions);
+  console.log(`[email] Invoice email sent to ${clientEmail} — ${info.messageId}`);
+  return { sent: true, to: clientEmail, messageId: info.messageId };
 }
 
 /**

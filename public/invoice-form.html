@@ -264,7 +264,7 @@
           lucide.createIcons();
           try {
             await api.post('/api/invoices/' + invoiceId + '/send');
-            toast('Invoice sent!');
+            toast('Invoice emailed to contact!');
             setTimeout(function() { location.reload(); }, 500);
           } catch(e) {
             toast('Error: ' + e.message);
@@ -274,6 +274,23 @@
           }
         };
         el.appendChild(btn);
+
+        var btnManual = document.createElement('button');
+        btnManual.className = 'btn btn-sm';
+        btnManual.title = 'Mark as sent without emailing';
+        btnManual.innerHTML = '<i data-lucide="check" style="width:13px;height:13px;margin-right:3px;"></i> Mark as Sent (Manual)';
+        btnManual.onclick = async function() {
+          btnManual.disabled = true;
+          try {
+            await api.post('/api/invoices/' + invoiceId + '/mark-sent');
+            toast('Marked as sent (manual)');
+            setTimeout(function() { location.reload(); }, 500);
+          } catch(e) {
+            toast('Error: ' + e.message);
+            btnManual.disabled = false;
+          }
+        };
+        el.appendChild(btnManual);
       }
       if (invoice.status === 'sent' || invoice.status === 'overdue') {
         var btn2 = document.createElement('button');

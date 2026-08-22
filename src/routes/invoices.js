@@ -196,16 +196,34 @@ router.delete('/:id', (req, res) => {
   res.status(204).end();
 });
 
-// POST /api/invoices/:id/send
+// POST /api/invoices/:id/send — Sends invoice email via SMTP and marks as sent
 router.post('/:id/send', async (req, res) => {
   const userId = req.session.userId;
   const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
-  db.prepare("UPDATE invoices SET status = 'sent', updated_at = datetime('now') WHERE id = ? AND user_id = ?").run(req.params.id, userId);
+
   const invoice = getFullInvoice(req.params.id, userId);
   const settings = getUserSettings(userId);
-  sendInvoiceEmail(invoice, settings).catch((err) => console.error('[email] sendInvoiceEmail error:', err.message));
-  res.json(invoice);
+
+  try {
+    await sendInvoiceEmail(invoice, settings);
+    db.prepare("UPDATE invoices SET status = 'sent', updated_at = datetime('now') WHERE id = ? AND user_id = ?").run(req.params.id, userId);
+    const updated = getFullInvoice(req.params.id, userId);
+    res.json(updated);
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
+});
+
+// POST /api/invoices/:id/mark-sent — Manually marks as sent without sending email
+router.post('/:id/mark-sent', (req, res) => {
+  const userId = req.session.userId;
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  if (!existing) return res.status(404).json({ error: 'Invoice not found' });
+
+  db.prepare("UPDATE invoices SET status = 'sent', updated_at = datetime('now') WHERE id = ? AND user_id = ?").run(req.params.id, userId);
+  const updated = getFullInvoice(req.params.id, userId);
+  res.json(updated);
 });
 
 // POST /api/invoices/:id/mark-paid

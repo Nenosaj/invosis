@@ -26,11 +26,29 @@
   }
   .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
 </style>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js">
+  lucide.createIcons();
+</script>
 </head>
 <body>
-  <div class="topbar">
+    <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon">&#10022;</div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:14px;height:14px;color:#fff"></i></div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html"><i data-lucide="layout-dashboard" style="width:15px;height:15px"></i> Invoices</a>
+      <a href="/clients.html" class="active"><i data-lucide="users" style="width:15px;height:15px"></i> Clients</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:15px;height:15px"></i> Settings</a>
+      <a href="/help.html"><i data-lucide="help-circle" style="width:15px;height:15px"></i> Help</a>
+    </nav>
+    <div class="topbar-right">
+      <span id="topbarUser" class="topbar-username"></span>
+      <button id="logoutBtn" class="icon-btn" title="Logout">
+        <i data-lucide="log-out" style="width:15px;height:15px"></i> Logout
+      </button>
+    </div>
+  </div>
       Invosis
     </a>
     <nav>
@@ -52,17 +70,17 @@
     </div>
 
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#43;</div> Add Client</div>
+      <div class="panel-title"><div class="icon"><i data-lucide="plus"></i></div> Add Client</div>
       <div class="grid-2">
         <div class="field"><label>Name</label><input id="newName" placeholder="Client name" /></div>
         <div class="field"><label>Email</label><input id="newEmail" type="email" placeholder="client@example.com" /></div>
       </div>
       <div class="field"><label>Address</label><textarea id="newAddress" rows="2" placeholder="Street, City, State, Postcode"></textarea></div>
-      <button class="btn btn-primary" id="addBtn">&#43; Add Client</button>
+      <button class="btn btn-primary" id="addBtn"><i data-lucide="plus"></i> Add Client</button>
     </div>
 
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#128101;</div> All Clients</div>
+      <div class="panel-title"><div class="icon"><i data-lucide="users"></i></div> All Clients</div>
       <div class="items-table-wrap">
         <table>
           <thead>
@@ -77,7 +95,7 @@
         </table>
       </div>
       <div id="emptyState" class="empty-state" style="display:none;">
-        <div class="empty-state-icon">&#128101;</div>
+        <div class="empty-state-icon"><i data-lucide="users"></i></div>
         <div class="empty-state-title">No clients yet</div>
         <div class="empty-state-sub">Add your first client above to get started.</div>
       </div>
@@ -86,6 +104,30 @@
 
   <script src="/app.js"></script>
   <script>
+
+async function authInit() {
+  try {
+    const me = await fetch('/api/auth/me').then(r => { if (!r.ok) throw new Error(); return r.json(); });
+    const nameEl = document.getElementById('topbarUser');
+    if (nameEl) nameEl.textContent = me.name;
+    if (me.role === 'admin') { window.location.href = '/users.html'; return false; }
+  } catch(e) {
+    window.location.href = '/login.html';
+    return false;
+  }
+  return true;
+}
+
+function setupLogout() {
+  const btn = document.getElementById('logoutBtn');
+  if (btn) btn.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/login.html';
+  });
+}
+
+authInit().then(ok => { if (ok) setupLogout(); });
+
     async function loadClients() {
       var clients = await api.get('/api/clients');
       var body = document.getElementById('clientBody');
@@ -129,24 +171,9 @@
 
 
     // ── Auth guard + topbar ──
-    (async function authInit() {
-      try {
-        var me = await api.get('/api/auth/me');
-        if (!me || !me.id) { location.href = '/login.html'; return; }
-        document.getElementById('topbarUser').textContent = me.name || me.email;
-        if (me.role === 'admin') {
-          var nu = document.getElementById('navUsers');
-          if (nu) nu.style.display = '';
-        }
-      } catch (e) {
-        location.href = '/login.html';
-      }
-    })();
+    
 
-    document.getElementById('logoutBtn').addEventListener('click', async function() {
-      try { await api.post('/api/auth/logout'); } catch (e) {}
-      location.href = '/login.html';
-    });
+    
 
     loadClients();
   </script>

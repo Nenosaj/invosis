@@ -13,7 +13,7 @@ const lineItemsRouter = require('./routes/line-items');
 const backupRouter = require('./routes/backup');
 const authRouter = require('./routes/auth');
 const usersRouter = require('./routes/users');
-const { requireLogin, requireAdmin } = require('./middleware/auth');
+const { requireLogin, requireAdmin, requireUser } = require('./middleware/auth');
 const { startCron } = require('./services/cron');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -43,20 +43,22 @@ app.use(session({
 app.use('/api/auth', authRouter);
 
 // All other API routes require login
-app.use('/api/clients', requireLogin, clientsRouter);
-app.use('/api/invoices', requireLogin, invoicesRouter);
-app.use('/api/settings', requireLogin, requireAdmin, settingsRouter);
-app.use('/api/reminders', requireLogin, remindersRouter);
-app.use('/api/line-items', requireLogin, lineItemsRouter);
-app.use('/api/backup', requireLogin, backupRouter);
-app.use('/api/users', requireLogin, usersRouter);
+app.use('/api/clients', requireLogin, requireUser, clientsRouter);
+app.use('/api/invoices', requireLogin, requireUser, invoicesRouter);
+app.use('/api/settings', requireLogin, requireUser, settingsRouter);
+app.use('/api/reminders', requireLogin, requireUser, remindersRouter);
+app.use('/api/line-items', requireLogin, requireUser, lineItemsRouter);
+app.use('/api/backup', requireLogin, requireUser, backupRouter);
+app.use('/api/users', requireLogin, requireAdmin, usersRouter);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
 // Protected HTML pages — redirect to login if not authenticated
-const protectedPages = ['/index.html', '/clients.html', '/invoice-form.html', '/settings.html', '/users.html'];
-protectedPages.forEach(page => {
-  app.get(page, requireLogin, (req, res, next) => next());
+app.get('/users.html', requireLogin, requireAdmin, (req, res, next) => next());
+
+const protectedUserPages = ['/index.html', '/clients.html', '/invoice-form.html', '/settings.html', '/help.html'];
+protectedUserPages.forEach(page => {
+  app.get(page, requireLogin, requireUser, (req, res, next) => next());
 });
 
 // Static files served after auth checks
@@ -64,7 +66,10 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Root redirect
 app.get('/', (req, res) => {
-  if (req.session && req.session.userId) return res.redirect('/index.html');
+  if (req.session && req.session.userId) {
+    if (req.session.role === 'admin') return res.redirect('/users.html');
+    return res.redirect('/index.html');
+  }
   res.redirect('/login.html');
 });
 

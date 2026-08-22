@@ -548,3 +548,27 @@ code {
   .panel { padding: 16px; }
   .page-header { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* ── AUTH TOPBAR RIGHT ── */
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-username { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.icon-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.icon-btn:hover { background: var(--gray-bg); color: var(--text); border-color: var(--border-hover); }
+.icon-btn.danger:hover { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+.topbar nav a { display: flex; align-items: center; gap: 5px; }
+[data-lucide] { display: inline-block; vertical-align: middle; flex-shrink: 0; }

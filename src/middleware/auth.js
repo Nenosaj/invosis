@@ -14,4 +14,12 @@ function requireAdmin(req, res, next) {
   res.redirect('/index.html');
 }
 
-module.exports = { requireLogin, requireAdmin };
+function requireUser(req, res, next) {
+  if (req.session && req.session.userId && req.session.role !== 'admin') return next();
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(403).json({ error: 'Admin accounts do not have a workspace' });
+  }
+  res.redirect('/users.html');
+}
+
+module.exports = { requireLogin, requireAdmin, requireUser };

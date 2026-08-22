@@ -11,13 +11,25 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
 db.exec(`
-CREATE TABLE IF NOT EXISTS settings (
-  key TEXT PRIMARY KEY,
-  value TEXT
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'user',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  value TEXT,
+  PRIMARY KEY (user_id, key)
 );
 
 CREATE TABLE IF NOT EXISTS clients (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   address TEXT,
   email TEXT,
@@ -26,7 +38,8 @@ CREATE TABLE IF NOT EXISTS clients (
 
 CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  invoice_number TEXT UNIQUE NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invoice_number TEXT NOT NULL,
   client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
   date_of_issue TEXT NOT NULL,
   due_date TEXT NOT NULL,
@@ -41,7 +54,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   notes TEXT,
   last_reminder_sent_at TEXT,
   created_at TEXT DEFAULT (datetime('now')),
-  updated_at TEXT DEFAULT (datetime('now'))
+  updated_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(user_id, invoice_number)
 );
 
 CREATE TABLE IF NOT EXISTS invoice_items (
@@ -55,31 +69,25 @@ CREATE TABLE IF NOT EXISTS invoice_items (
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 
-
-CREATE TABLE IF NOT EXISTS users (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'user',
-  created_at TEXT DEFAULT (datetime('now'))
-);
-
 CREATE TABLE IF NOT EXISTS line_item_templates (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
   description TEXT,
   rate REAL NOT NULL DEFAULT 0,
-  created_at TEXT DEFAULT (datetime('now'))
+  created_at TEXT DEFAULT (datetime('now')),
+  UNIQUE(user_id, name)
 );
 
+CREATE INDEX IF NOT EXISTS idx_clients_user ON clients(user_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_user ON invoices(user_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_status ON invoices(status);
 CREATE INDEX IF NOT EXISTS idx_invoices_due_date ON invoices(due_date);
 CREATE INDEX IF NOT EXISTS idx_items_invoice ON invoice_items(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_templates_user ON line_item_templates(user_id);
 `);
 
-// Seed default settings if empty
-const defaultSettings = {
+const DEFAULT_USER_SETTINGS = {
   business_name: 'Your Name',
   business_country: 'Philippines',
   business_email: '',
@@ -90,7 +98,6 @@ const defaultSettings = {
   reminder_days_before_due: '3',
   reminder_send_time: '09:00',
   invoice_number_prefix: '',
-  // Email / SMTP
   smtp_host: 'smtp.gmail.com',
   smtp_port: '465',
   smtp_user: '',
@@ -99,10 +106,23 @@ const defaultSettings = {
   email_reminder_cooldown_days: '3'
 };
 
-const insertSetting = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-const seed = db.transaction(() => {
-  for (const [k, v] of Object.entries(defaultSettings)) insertSetting.run(k, v);
-});
-seed();
+function seedUserSettings(userId) {
+  const stmt = db.prepare('INSERT OR IGNORE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)');
+  const tx = db.transaction(() => {
+    for (const [k, v] of Object.entries(DEFAULT_USER_SETTINGS)) stmt.run(userId, k, v);
+  });
+  tx();
+}
+
+function getUserSettings(userId) {
+  seedUserSettings(userId);
+  const rows = db.prepare('SELECT key, value FROM user_settings WHERE user_id = ?').all(userId);
+  const s = {};
+  for (const r of rows) s[r.key] = r.value;
+  return s;
+}
 
 module.exports = db;
+module.exports.seedUserSettings = seedUserSettings;
+module.exports.getUserSettings = getUserSettings;
+module.exports.DEFAULT_USER_SETTINGS = DEFAULT_USER_SETTINGS;

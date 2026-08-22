@@ -26,11 +26,29 @@
   }
   .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
 </style>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js">
+  lucide.createIcons();
+</script>
 </head>
 <body>
-  <div class="topbar">
+    <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon">&#10022;</div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:14px;height:14px;color:#fff"></i></div>
+      Invosis
+    </a>
+    <nav>
+      <a href="/index.html" class="active"><i data-lucide="layout-dashboard" style="width:15px;height:15px"></i> Invoices</a>
+      <a href="/clients.html"><i data-lucide="users" style="width:15px;height:15px"></i> Clients</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:15px;height:15px"></i> Settings</a>
+      <a href="/help.html"><i data-lucide="help-circle" style="width:15px;height:15px"></i> Help</a>
+    </nav>
+    <div class="topbar-right">
+      <span id="topbarUser" class="topbar-username"></span>
+      <button id="logoutBtn" class="icon-btn" title="Logout">
+        <i data-lucide="log-out" style="width:15px;height:15px"></i> Logout
+      </button>
+    </div>
+  </div>
       Invosis
     </a>
     <nav>
@@ -58,7 +76,7 @@
           <option value="paid">Paid</option>
           <option value="void">Void</option>
         </select>
-        <a class="btn btn-primary" href="/invoice-form.html">&#43; New Invoice</a>
+        <a class="btn btn-primary" href="/invoice-form.html"><i data-lucide="plus"></i> New Invoice</a>
       </div>
     </div>
 
@@ -66,22 +84,22 @@
       <div class="stat-card">
         <div class="stat-label">Total Invoices</div>
         <div class="stat-value" id="sTotalCount">&#8212;</div>
-        <div class="stat-icon">&#128190;</div>
+        <div class="stat-icon"><i data-lucide="file-text"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Outstanding</div>
         <div class="stat-value" id="sOutstanding">&#8212;</div>
-        <div class="stat-icon">&#8987;</div>
+        <div class="stat-icon"><i data-lucide="clock"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Overdue</div>
         <div class="stat-value red" id="sOverdue">&#8212;</div>
-        <div class="stat-icon">&#9888;</div>
+        <div class="stat-icon"><i data-lucide="alert-circle"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Paid This Month</div>
         <div class="stat-value green" id="sPaid">&#8212;</div>
-        <div class="stat-icon">&#10003;</div>
+        <div class="stat-icon"><i data-lucide="check-circle"></i></div>
       </div>
     </div>
 
@@ -108,7 +126,7 @@
         </table>
       </div>
       <div id="emptyState" class="empty-state" style="display:none;">
-        <div class="empty-state-icon">&#128190;</div>
+        <div class="empty-state-icon"><i data-lucide="file-text"></i></div>
         <div class="empty-state-title">No invoices yet</div>
         <div class="empty-state-sub">Create your first invoice to get started.</div>
       </div>
@@ -117,6 +135,30 @@
 
   <script src="/app.js"></script>
   <script>
+
+async function authInit() {
+  try {
+    const me = await fetch('/api/auth/me').then(r => { if (!r.ok) throw new Error(); return r.json(); });
+    const nameEl = document.getElementById('topbarUser');
+    if (nameEl) nameEl.textContent = me.name;
+    if (me.role === 'admin') { window.location.href = '/users.html'; return false; }
+  } catch(e) {
+    window.location.href = '/login.html';
+    return false;
+  }
+  return true;
+}
+
+function setupLogout() {
+  const btn = document.getElementById('logoutBtn');
+  if (btn) btn.addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/login.html';
+  });
+}
+
+authInit().then(ok => { if (ok) setupLogout(); });
+
     async function loadInvoices() {
       const status = document.getElementById('statusFilter').value;
       const url = status ? '/api/invoices?status=' + encodeURIComponent(status) : '/api/invoices';
@@ -165,24 +207,9 @@
 
 
     // ── Auth guard + topbar ──
-    (async function authInit() {
-      try {
-        var me = await api.get('/api/auth/me');
-        if (!me || !me.id) { location.href = '/login.html'; return; }
-        document.getElementById('topbarUser').textContent = me.name || me.email;
-        if (me.role === 'admin') {
-          var nu = document.getElementById('navUsers');
-          if (nu) nu.style.display = '';
-        }
-      } catch (e) {
-        location.href = '/login.html';
-      }
-    })();
+    
 
-    document.getElementById('logoutBtn').addEventListener('click', async function() {
-      try { await api.post('/api/auth/logout'); } catch (e) {}
-      location.href = '/login.html';
-    });
+    
 
     document.getElementById('statusFilter').addEventListener('change', loadInvoices);
     loadInvoices();

@@ -1,40 +1,35 @@
 const express = require('express');
+const router = express.Router();
 const db = require('../db');
 const { sendReminderEmail } = require('../services/email');
+const { getUserSettings } = require('../db');
 
-const router = express.Router();
-
-function withClient(invoice) {
-  const client = db.prepare('SELECT id, name, email FROM clients WHERE id = ?').get(invoice.client_id);
-  return { ...invoice, client };
-}
-
-function getSettings() {
-  const rows = db.prepare('SELECT key, value FROM settings').all();
-  const s = {};
-  for (const r of rows) s[r.key] = r.value;
-  return s;
+function withClient(inv) {
+  const client = db.prepare('SELECT id, name, email FROM clients WHERE id = ?').get(inv.client_id);
+  return { ...inv, client };
 }
 
 // GET /api/reminders/due
 router.get('/due', (req, res) => {
-  const daysRow = db.prepare("SELECT value FROM settings WHERE key = 'reminder_days_before_due'").get();
-  const days = req.query.days ? Number(req.query.days) : Number((daysRow && daysRow.value) || 3);
+  const userId = req.session.userId;
+  const settings = getUserSettings(userId);
+  const days = Number(settings.reminder_days_before_due || 3);
 
   const overdue = db
-    .prepare("SELECT * FROM invoices WHERE status IN ('sent','overdue') AND due_date < date('now') ORDER BY due_date ASC")
-    .all()
+    .prepare("SELECT * FROM invoices WHERE user_id = ? AND status IN ('sent','overdue') AND due_date < date('now') ORDER BY due_date ASC")
+    .all(userId)
     .map(withClient);
 
   const dueSoon = db
     .prepare(`
       SELECT * FROM invoices
-      WHERE status = 'sent'
+      WHERE user_id = ?
+        AND status = 'sent'
         AND due_date >= date('now')
         AND due_date <= date('now', '+' || ? || ' days')
       ORDER BY due_date ASC
     `)
-    .all(days)
+    .all(userId, days)
     .map(withClient);
 
   res.json({ overdue, due_soon: dueSoon, checked_at: new Date().toISOString() });
@@ -47,48 +42,64 @@ router.post('/trigger', async (req, res) => {
 });
 
 async function runReminderSweep() {
-  const settings = getSettings();
-  const days = Number(settings.reminder_days_before_due || 3);
-  const cooldownDays = Number(settings.email_reminder_cooldown_days || 3);
+  const users = db.prepare("SELECT id FROM users WHERE role = 'user'").all();
+  const allSent = [];
+  let totalOverdue = 0;
+  let totalDueSoon = 0;
 
-  // Only remind if not reminded within cooldown window
-  const cooldownExpr = `(last_reminder_sent_at IS NULL OR last_reminder_sent_at <= datetime('now', '-${cooldownDays} days'))`;
+  for (const user of users) {
+    const settings = getUserSettings(user.id);
+    const days = Number(settings.reminder_days_before_due || 3);
+    const cooldownDays = Number(settings.email_reminder_cooldown_days || 3);
 
-  const overdue = db
-    .prepare(`SELECT * FROM invoices WHERE status IN ('sent','overdue') AND due_date < date('now') AND ${cooldownExpr}`)
-    .all()
-    .map(withClient);
+    const cooldownExpr = `(last_reminder_sent_at IS NULL OR last_reminder_sent_at <= datetime('now', '-${cooldownDays} days'))`;
 
-  const dueSoon = db
-    .prepare(`
-      SELECT * FROM invoices
-      WHERE status = 'sent'
-        AND due_date >= date('now')
-        AND due_date <= date('now', '+' || ? || ' days')
-        AND ${cooldownExpr}
-    `)
-    .all(days)
-    .map(withClient);
+    const overdue = db
+      .prepare(`SELECT * FROM invoices WHERE user_id = ? AND status IN ('sent','overdue') AND due_date < date('now') AND ${cooldownExpr}`)
+      .all(user.id)
+      .map(withClient);
 
-  const sent = [];
+    const dueSoon = db
+      .prepare(`
+        SELECT * FROM invoices
+        WHERE user_id = ?
+          AND status = 'sent'
+          AND due_date >= date('now')
+          AND due_date <= date('now', '+' || ? || ' days')
+          AND ${cooldownExpr}
+      `)
+      .all(user.id, days)
+      .map(withClient);
+      
+    totalOverdue += overdue.length;
+    totalDueSoon += dueSoon.length;
 
-  for (const invoice of overdue) {
-    const emailResult = await sendReminderEmail(invoice, settings, 'overdue');
-    db.prepare("UPDATE invoices SET status = 'overdue', last_reminder_sent_at = datetime('now') WHERE id = ?").run(invoice.id);
-    sent.push({ invoice_number: invoice.invoice_number, event: 'overdue', email: emailResult });
-  }
+    for (const invoice of overdue) {
+      try {
+        const emailResult = await sendReminderEmail(invoice, settings, 'overdue');
+        db.prepare("UPDATE invoices SET status = 'overdue', last_reminder_sent_at = datetime('now') WHERE id = ?").run(invoice.id);
+        allSent.push({ invoice_number: invoice.invoice_number, event: 'overdue', email: emailResult });
+      } catch (err) {
+        console.error(`[reminders] Error sending overdue reminder for invoice ${invoice.id}:`, err);
+      }
+    }
 
-  for (const invoice of dueSoon) {
-    const emailResult = await sendReminderEmail(invoice, settings, 'due_soon');
-    db.prepare("UPDATE invoices SET last_reminder_sent_at = datetime('now') WHERE id = ?").run(invoice.id);
-    sent.push({ invoice_number: invoice.invoice_number, event: 'due_soon', email: emailResult });
+    for (const invoice of dueSoon) {
+      try {
+        const emailResult = await sendReminderEmail(invoice, settings, 'due_soon');
+        db.prepare("UPDATE invoices SET last_reminder_sent_at = datetime('now') WHERE id = ?").run(invoice.id);
+        allSent.push({ invoice_number: invoice.invoice_number, event: 'due_soon', email: emailResult });
+      } catch (err) {
+        console.error(`[reminders] Error sending due_soon reminder for invoice ${invoice.id}:`, err);
+      }
+    }
   }
 
   return {
     checked_at: new Date().toISOString(),
-    overdue_count: overdue.length,
-    due_soon_count: dueSoon.length,
-    sent,
+    overdue_count: totalOverdue,
+    due_soon_count: totalDueSoon,
+    sent: allSent,
   };
 }
 

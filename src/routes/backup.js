@@ -1,32 +1,32 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { getUserSettings } = require('../db');
 
-// GET /api/backup — exports all data as a downloadable JSON file
+// GET /api/backup — exports all data as a downloadable JSON file for the user
 router.get('/', (req, res) => {
   try {
-    const clients = db.prepare('SELECT * FROM clients ORDER BY id ASC').all();
+    const userId = req.session.userId;
+    const clients = db.prepare('SELECT * FROM clients WHERE user_id = ? ORDER BY id ASC').all(userId);
 
-    const invoices = db.prepare('SELECT * FROM invoices ORDER BY id ASC').all().map(inv => {
+    const invoices = db.prepare('SELECT * FROM invoices WHERE user_id = ? ORDER BY id ASC').all(userId).map(inv => {
       const items = db.prepare(
         'SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order ASC'
       ).all(inv.id);
-      const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(inv.client_id);
+      const client = db.prepare('SELECT * FROM clients WHERE id = ? AND user_id = ?').get(inv.client_id, userId);
       return { ...inv, items, client };
     });
 
     const settings = (() => {
-      const rows = db.prepare('SELECT key, value FROM settings').all();
-      const s = {};
-      for (const r of rows) s[r.key] = r.value;
+      const s = getUserSettings(userId);
       // Mask SMTP password
       if (s.smtp_pass) s.smtp_pass = '';
       return s;
     })();
 
     const lineItemTemplates = db.prepare(
-      'SELECT * FROM line_item_templates ORDER BY name ASC'
-    ).all();
+      'SELECT * FROM line_item_templates WHERE user_id = ? ORDER BY name ASC'
+    ).all(userId);
 
     const backup = {
       exported_at: new Date().toISOString(),

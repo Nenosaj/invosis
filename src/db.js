@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS line_item_templates (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   description TEXT,
+  sub_description TEXT,
   rate REAL NOT NULL DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now')),
   UNIQUE(user_id, name)
@@ -86,6 +87,10 @@ CREATE INDEX IF NOT EXISTS idx_invoices_due_date ON invoices(due_date);
 CREATE INDEX IF NOT EXISTS idx_items_invoice ON invoice_items(invoice_id);
 CREATE INDEX IF NOT EXISTS idx_templates_user ON line_item_templates(user_id);
 `);
+
+try {
+  db.exec("ALTER TABLE line_item_templates ADD COLUMN sub_description TEXT;");
+} catch (e) {}
 
 const DEFAULT_USER_SETTINGS = {
   business_name: 'Your Name',

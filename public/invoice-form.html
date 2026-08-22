@@ -162,7 +162,7 @@
         chip.innerHTML = t.name + (t.rate ? ' <span class="chip-rate">$' + money(t.rate) + '</span>' : '');
         chip.title = (t.description || t.name) + (t.rate ? ' — $' + money(t.rate) : '');
         chip.addEventListener('click', function() {
-          addItemRow({ description: t.description || t.name, qty: 1, rate: t.rate });
+          addItemRow({ description: t.description || t.name, sub_description: t.sub_description || '', qty: 1, rate: t.rate });
         });
         chips.appendChild(chip);
       });

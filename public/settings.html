@@ -50,31 +50,37 @@
 
     <!-- Reminder Settings -->
     <div class="panel">
-      <div class="panel-title"><i data-lucide="bell" style="width:16px;height:16px;color:var(--accent);"></i> Reminder Settings</div>
+      <div class="panel-title"><i data-lucide="bell" style="width:16px;height:16px;color:var(--accent);"></i> Automated Reminder &amp; Sweep Settings</div>
+      <p class="muted" style="font-size:13px;margin-bottom:18px;line-height:1.5;">
+        Configure how Invosis automatically monitors your invoices in the background. Every day, the system runs an automated check (&ldquo;sweep&rdquo;) to send upcoming payment reminders, notify contacts about overdue invoices, and auto-dispatch scheduled drafts.
+      </p>
 
       <div class="grid-2">
         <div class="field">
-          <label>Daily sweep time</label>
+          <label>Daily Sweep Time</label>
           <input id="reminder_send_time" type="time" />
-          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;">
-            Every day at this time, Invosis checks for overdue and upcoming invoices and sends reminder emails automatically.
+          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;line-height:1.4;">
+            The time of day when the system checks your invoices and sends out scheduled reminders.
           </div>
         </div>
         <div class="field">
-          <label>Remind X days before due date</label>
+          <label>Remind X Days Before Due Date</label>
           <input id="reminder_days_before_due" type="number" min="1" placeholder="3" style="max-width:120px;" />
-          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;">
-            Contacts receive a "due soon" email this many days before their invoice is due.
+          <div style="font-size:12px;color:var(--text-muted);margin-top:5px;line-height:1.4;">
+            Sends a friendly &ldquo;Due Soon&rdquo; reminder email to your contact this many days before the due date.
           </div>
         </div>
       </div>
 
-      <div class="field" style="margin-top:8px;">
-        <label>Reminder cooldown (days)</label>
+      <div class="field" style="margin-top:10px;">
+        <label>Reminder Cooldown (Days)</label>
         <input id="email_reminder_cooldown_days" type="number" min="1" placeholder="3" style="max-width:120px;" />
+        <div style="font-size:12px;color:var(--text-muted);margin-top:5px;line-height:1.4;">
+          The minimum number of days to wait between reminder emails so contacts are not spammed daily for the same overdue invoice.
+        </div>
       </div>
 
-      <div class="field" style="margin-top:16px;display:flex;align-items:flex-start;gap:12px;">
+      <div class="field" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;">
         <label class="toggle-switch" style="margin-top:2px;">
           <input type="checkbox" id="auto_send_on_issue_date" checked />
           <span class="toggle-slider"></span>
@@ -83,13 +89,16 @@
           <label for="auto_send_on_issue_date" style="font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;margin-bottom:3px;">
             Auto-send draft invoices on Date of Issue
           </label>
-          <div style="font-size:12px;color:var(--text-muted);">
-            When enabled, draft invoices whose Date of Issue is today or earlier will automatically be emailed to your contacts during your daily scheduled sweep.
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">
+            When enabled, any draft invoice whose <strong>Date of Issue</strong> arrives will automatically be emailed to your contact with the PDF attached during the daily sweep. If disabled, drafts remain saved until you manually click &ldquo;Send Invoice&rdquo;.
           </div>
         </div>
       </div>
 
-      <button class="btn" id="testWebhookBtn" style="margin-top:14px;"><i data-lucide="play" style="width:14px;height:14px;margin-right:4px;"></i> Run Reminder Sweep Now</button>
+      <div style="margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button class="btn" id="testWebhookBtn"><i data-lucide="play" style="width:14px;height:14px;margin-right:4px;"></i> Run Reminder Sweep Now</button>
+        <span style="font-size:12px;color:var(--text-muted);">(Manually test and trigger the check immediately without waiting for the scheduled time)</span>
+      </div>
     </div>
 
     <!-- Email Settings -->

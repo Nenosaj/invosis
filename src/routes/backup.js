@@ -1,46 +1,45 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { getUserSettings } = require('../db');
 
-// GET /api/backup — exports all data as a downloadable JSON file
+// GET /api/backup — returns full JSON snapshot for the current logged-in user
 router.get('/', (req, res) => {
+  const userId = req.session.userId;
   try {
-    const clients = db.prepare('SELECT * FROM clients ORDER BY id ASC').all();
+    const clients = db.prepare('SELECT * FROM clients WHERE user_id = ? ORDER BY id ASC').all(userId);
+    const invoices = db.prepare('SELECT * FROM invoices WHERE user_id = ? ORDER BY id ASC').all(userId);
 
-    const invoices = db.prepare('SELECT * FROM invoices ORDER BY id ASC').all().map(inv => {
-      const items = db.prepare(
-        'SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order ASC'
-      ).all(inv.id);
-      const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(inv.client_id);
-      return { ...inv, items, client };
+    const invoicesWithItems = invoices.map(inv => {
+      const items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order ASC').all(inv.id);
+      return { ...inv, items };
     });
 
-    const settings = (() => {
-      const rows = db.prepare('SELECT key, value FROM settings').all();
-      const s = {};
-      for (const r of rows) s[r.key] = r.value;
-      // Mask SMTP password
-      if (s.smtp_pass) s.smtp_pass = '';
-      return s;
-    })();
+    const settings = getUserSettings(userId);
+    const safeSettings = { ...settings };
+    delete safeSettings.smtp_pass;
 
-    const lineItemTemplates = db.prepare(
-      'SELECT * FROM line_item_templates ORDER BY name ASC'
-    ).all();
+    const lineItemTemplates = db.prepare('SELECT * FROM line_item_templates WHERE user_id = ? ORDER BY id ASC').all(userId);
 
     const backup = {
+      version: '1.0.0',
       exported_at: new Date().toISOString(),
-      version: 1,
-      data: { settings, clients, invoices, line_item_templates: lineItemTemplates }
+      user_id: userId,
+      data: {
+        settings: safeSettings,
+        clients,
+        invoices: invoicesWithItems,
+        line_item_templates: lineItemTemplates
+      }
     };
 
-    const filename = `invosis-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    const date = new Date().toISOString().slice(0, 10);
     res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="invosis-backup-${date}.json"`);
     res.json(backup);
   } catch (err) {
-    console.error('[backup] export failed:', err.message);
-    res.status(500).json({ error: 'Backup failed' });
+    console.error('[backup] export failed:', err);
+    res.status(500).json({ error: 'Failed to generate backup: ' + err.message });
   }
 });
 

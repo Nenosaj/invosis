@@ -36,25 +36,22 @@ app.use(session({
   }
 }));
 
-// Public pages (no auth required) — served before requireLogin
-// login.html and setup.html are served as static files
-
-// Auth routes — public (no requireLogin)
+// Public auth routes
 app.use('/api/auth', authRouter);
 
-// All other API routes require login
+// Protected API routes
 app.use('/api/clients', requireLogin, clientsRouter);
 app.use('/api/invoices', requireLogin, invoicesRouter);
-app.use('/api/settings', requireLogin, requireAdmin, settingsRouter);
+app.use('/api/settings', requireLogin, settingsRouter);
 app.use('/api/reminders', requireLogin, remindersRouter);
 app.use('/api/line-items', requireLogin, lineItemsRouter);
 app.use('/api/backup', requireLogin, backupRouter);
-app.use('/api/users', requireLogin, usersRouter);
+app.use('/api/users', requireLogin, requireAdmin, usersRouter);
 
 app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
 // Protected HTML pages — redirect to login if not authenticated
-const protectedPages = ['/index.html', '/clients.html', '/invoice-form.html', '/settings.html', '/users.html'];
+const protectedPages = ['/index.html', '/clients.html', '/invoice-form.html', '/settings.html', '/users.html', '/help.html'];
 protectedPages.forEach(page => {
   app.get(page, requireLogin, (req, res, next) => next());
 });
@@ -64,7 +61,9 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Root redirect
 app.get('/', (req, res) => {
-  if (req.session && req.session.userId) return res.redirect('/index.html');
+  if (req.session && req.session.userId) {
+    return res.redirect(req.session.role === 'admin' ? '/users.html' : '/index.html');
+  }
   res.redirect('/login.html');
 });
 

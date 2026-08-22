@@ -2,57 +2,38 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
-// GET /api/line-items
+// GET /api/line-items — list all saved templates for current user
 router.get('/', (req, res) => {
-  const templates = db.prepare('SELECT * FROM line_item_templates WHERE user_id = ? ORDER BY name ASC').all(req.session.userId);
-  res.json(templates);
+  const userId = req.session.userId;
+  const rows = db.prepare('SELECT * FROM line_item_templates WHERE user_id = ? ORDER BY name ASC').all(userId);
+  res.json(rows);
 });
 
+// POST /api/line-items — create a template for current user
 router.post('/', (req, res) => {
+  const userId = req.session.userId;
   const { name, description, rate } = req.body || {};
-  if (!name) return res.status(400).json({ error: 'Name is required' });
-
+  if (!name || !name.trim()) return res.status(400).json({ error: 'name is required' });
   try {
-    const info = db
-      .prepare('INSERT INTO line_item_templates (user_id, name, description, rate) VALUES (?, ?, ?, ?)')
-      .run(req.session.userId, name, description || '', Number(rate) || 0);
-    const template = db.prepare('SELECT * FROM line_item_templates WHERE id = ?').get(info.lastInsertRowid);
-    res.status(201).json(template);
+    const info = db.prepare(
+      'INSERT INTO line_item_templates (user_id, name, description, rate) VALUES (?, ?, ?, ?)'
+    ).run(userId, name.trim(), (description || '').trim(), Number(rate) || 0);
+    const row = db.prepare('SELECT * FROM line_item_templates WHERE id = ? AND user_id = ?').get(info.lastInsertRowid, userId);
+    res.status(201).json(row);
   } catch (err) {
-    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.status(400).json({ error: 'Template with this name already exists' });
+    if (err.message && err.message.includes('UNIQUE')) {
+      return res.status(409).json({ error: 'A template with that name already exists' });
     }
-    res.status(500).json({ error: 'Database error' });
+    throw err;
   }
 });
 
-router.put('/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM line_item_templates WHERE id = ? AND user_id = ?').get(req.params.id, req.session.userId);
-  if (!existing) return res.status(404).json({ error: 'Template not found' });
-
-  const { name, description, rate } = req.body || {};
-  const finalName = name || existing.name;
-  const finalDesc = description != null ? description : existing.description;
-  const finalRate = rate != null ? Number(rate) : existing.rate;
-
-  try {
-    db.prepare('UPDATE line_item_templates SET name = ?, description = ?, rate = ? WHERE id = ? AND user_id = ?')
-      .run(finalName, finalDesc, finalRate, req.params.id, req.session.userId);
-    const template = db.prepare('SELECT * FROM line_item_templates WHERE id = ?').get(req.params.id);
-    res.json(template);
-  } catch (err) {
-    if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      return res.status(400).json({ error: 'Template with this name already exists' });
-    }
-    res.status(500).json({ error: 'Database error' });
-  }
-});
-
+// DELETE /api/line-items/:id
 router.delete('/:id', (req, res) => {
-  const existing = db.prepare('SELECT * FROM line_item_templates WHERE id = ? AND user_id = ?').get(req.params.id, req.session.userId);
+  const userId = req.session.userId;
+  const existing = db.prepare('SELECT id FROM line_item_templates WHERE id = ? AND user_id = ?').get(req.params.id, userId);
   if (!existing) return res.status(404).json({ error: 'Template not found' });
-
-  db.prepare('DELETE FROM line_item_templates WHERE id = ? AND user_id = ?').run(req.params.id, req.session.userId);
+  db.prepare('DELETE FROM line_item_templates WHERE id = ? AND user_id = ?').run(req.params.id, userId);
   res.status(204).end();
 });
 

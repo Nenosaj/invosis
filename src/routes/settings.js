@@ -1,57 +1,73 @@
 const express = require('express');
-const router = express.Router();
 const db = require('../db');
 const { getUserSettings } = require('../db');
-const { sendTestEmail } = require('../services/email');
+const nodemailer = require('nodemailer');
 
-// GET /api/settings
+const router = express.Router();
+
 router.get('/', (req, res) => {
-  const settings = getUserSettings(req.session.userId);
-  // Mask SMTP password
-  if (settings.smtp_pass) settings.smtp_pass = '';
+  const userId = req.session.userId;
+  const settings = getUserSettings(userId);
+  if (settings.smtp_pass) settings.smtp_pass = '••••••••';
   res.json(settings);
 });
 
-// PUT /api/settings
 router.put('/', (req, res) => {
-  const updates = req.body;
-  if (!updates || typeof updates !== 'object') {
-    return res.status(400).json({ error: 'Invalid settings object' });
-  }
-
-  // Preserve existing password if not provided
-  if (updates.smtp_pass === '') {
-    delete updates.smtp_pass;
-  }
-
-  const stmt = db.prepare(`
-    INSERT INTO user_settings (user_id, key, value)
-    VALUES (?, ?, ?)
-    ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value
-  `);
-
-  const tx = db.transaction(() => {
-    for (const [k, v] of Object.entries(updates)) {
-      stmt.run(req.session.userId, k, String(v));
+  const userId = req.session.userId;
+  const updates = req.body || {};
+  const stmt = db.prepare(
+    'INSERT INTO user_settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value'
+  );
+  const tx = db.transaction((entries) => {
+    for (const [k, v] of entries) {
+      if (k === 'smtp_pass' && String(v).includes('•')) continue;
+      stmt.run(userId, k, String(v ?? ''));
     }
   });
-  tx();
-
-  res.json({ success: true, settings: getUserSettings(req.session.userId) });
+  tx(Object.entries(updates));
+  const settings = getUserSettings(userId);
+  if (settings.smtp_pass) settings.smtp_pass = '••••••••';
+  res.json(settings);
 });
 
-// POST /api/settings/test-email
+// POST /api/settings/test-email — sends a test email to the configured smtp_user address
 router.post('/test-email', async (req, res) => {
-  const { to } = req.body;
-  if (!to) return res.status(400).json({ error: 'Recipient email (to) is required' });
+  const userId = req.session.userId;
+  const settings = getUserSettings(userId);
+  if (!settings.smtp_user || !settings.smtp_pass) {
+    return res.json({ sent: false, reason: 'SMTP username and password are not configured' });
+  }
 
-  const settings = getUserSettings(req.session.userId);
+  const transporter = nodemailer.createTransport({
+    host: settings.smtp_host || 'smtp.gmail.com',
+    port: Number(settings.smtp_port) || 465,
+    secure: (Number(settings.smtp_port) || 465) === 465,
+    auth: { user: settings.smtp_user, pass: settings.smtp_pass },
+  });
+
   try {
-    const info = await sendTestEmail(to, settings);
-    res.json({ success: true, info });
+    const info = await transporter.sendMail({
+      from: `"${settings.business_name || 'Invosis'}" <${settings.smtp_user}>`,
+      to: settings.smtp_user,
+      subject: 'Invosis — Email test successful!',
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;">
+          <h2 style="color:#4f46e5;margin-bottom:8px;">&#10003; Email is working!</h2>
+          <p style="color:#4b5563;">Your Invosis email settings are correctly configured.</p>
+          <p style="color:#4b5563;">Contacts will now receive emails when you:</p>
+          <ul style="color:#4b5563;">
+            <li>Mark an invoice as <strong>Sent</strong></li>
+            <li>Have overdue or due-soon invoices (daily at ${settings.reminder_send_time || '09:00'})</li>
+          </ul>
+          <p style="color:#9ca3af;font-size:12px;margin-top:24px;">— Invosis</p>
+        </div>
+      `,
+    });
+    console.log(`[email] Test email sent — ${info.messageId}`);
+    res.json({ sent: true, messageId: info.messageId });
   } catch (err) {
-    console.error('[test-email] failed:', err);
-    res.status(500).json({ error: err.message });
+    console.error('[email] Test email failed:', err.message);
+    res.json({ sent: false, error: err.message });
   }
 });
 

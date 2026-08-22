@@ -1,7 +1,8 @@
 const db = require('../db');
 
-function getWebhookUrl() {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'n8n_webhook_url'").get();
+function getWebhookUrl(userId) {
+  if (!userId) return '';
+  const row = db.prepare("SELECT value FROM user_settings WHERE user_id = ? AND key = 'n8n_webhook_url'").get(userId);
   return row && row.value ? row.value.trim() : '';
 }
 
@@ -10,8 +11,8 @@ function getWebhookUrl() {
  * event: 'invoice.created' | 'invoice.sent' | 'invoice.paid' | 'invoice.due_soon' | 'invoice.overdue'
  * payload: plain object describing the invoice
  */
-async function sendWebhook(event, payload) {
-  const url = getWebhookUrl();
+async function sendWebhook(event, payload, userId) {
+  const url = getWebhookUrl(userId || (payload && payload.user_id));
   if (!url) return { skipped: true, reason: 'no n8n_webhook_url configured' };
 
   try {

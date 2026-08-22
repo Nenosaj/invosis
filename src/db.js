@@ -107,6 +107,7 @@ const DEFAULT_USER_SETTINGS = {
 };
 
 function seedUserSettings(userId) {
+  if (!userId) return;
   const stmt = db.prepare('INSERT OR IGNORE INTO user_settings (user_id, key, value) VALUES (?, ?, ?)');
   const tx = db.transaction(() => {
     for (const [k, v] of Object.entries(DEFAULT_USER_SETTINGS)) stmt.run(userId, k, v);
@@ -115,9 +116,11 @@ function seedUserSettings(userId) {
 }
 
 function getUserSettings(userId) {
-  seedUserSettings(userId);
-  const rows = db.prepare('SELECT key, value FROM user_settings WHERE user_id = ?').all(userId);
-  const s = {};
+  if (userId) seedUserSettings(userId);
+  const rows = userId
+    ? db.prepare('SELECT key, value FROM user_settings WHERE user_id = ?').all(userId)
+    : [];
+  const s = { ...DEFAULT_USER_SETTINGS };
   for (const r of rows) s[r.key] = r.value;
   return s;
 }

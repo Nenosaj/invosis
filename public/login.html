@@ -42,7 +42,7 @@
         const req = await fetch('/api/auth/setup-required');
         if (req.ok) {
           const data = await req.json();
-          if (data.setupRequired) { location.href = '/setup.html'; return; }
+          if (data.required) { location.href = '/setup.html'; return; }
         }
         const meReq = await fetch('/api/auth/me');
         if (meReq.ok) {

@@ -77,7 +77,7 @@ router.get('/:id', (req, res) => {
 // POST /api/invoices
 // body: { client_id, date_of_issue, due_date, tax_rate, terms, notes, items: [{description, sub_description, rate, qty}] }
 router.post('/', (req, res) => {
-  const { client_id, date_of_issue, due_date, tax_rate = 0, terms, notes, items } = req.body || {};
+  const { client_id, invoice_number: reqInvoiceNumber, date_of_issue, due_date, tax_rate = 0, terms, notes, items } = req.body || {};
 
   if (!client_id || !date_of_issue || !due_date || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'client_id, date_of_issue, due_date, and at least one item are required' });
@@ -95,7 +95,7 @@ router.post('/', (req, res) => {
   }));
 
   const { subtotal, tax, total, amount_due } = computeTotals(normalizedItems, tax_rate, 0);
-  const invoice_number = nextInvoiceNumber();
+  const invoice_number = (reqInvoiceNumber && reqInvoiceNumber.trim()) || nextInvoiceNumber();
 
   const insertInvoice = db.prepare(`
     INSERT INTO invoices
@@ -141,9 +141,10 @@ router.put('/:id', (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
 
   const {
-    client_id, date_of_issue, due_date, tax_rate, terms, notes, items, amount_paid, status
+    client_id, invoice_number, date_of_issue, due_date, tax_rate, terms, notes, items, amount_paid, status
   } = req.body || {};
 
+  const finalInvoiceNumber = (invoice_number && invoice_number.trim()) ? invoice_number.trim() : existing.invoice_number;
   const finalClientId = client_id ?? existing.client_id;
   const finalDateOfIssue = date_of_issue ?? existing.date_of_issue;
   const finalDueDate = due_date ?? existing.due_date;
@@ -178,11 +179,11 @@ router.put('/:id', (req, res) => {
   const tx = db.transaction(() => {
     db.prepare(`
       UPDATE invoices SET
-        client_id = ?, date_of_issue = ?, due_date = ?, status = ?,
+        invoice_number = ?, client_id = ?, date_of_issue = ?, due_date = ?, status = ?,
         subtotal = ?, tax = ?, total = ?, amount_paid = ?, amount_due = ?,
         terms = ?, notes = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(finalClientId, finalDateOfIssue, finalDueDate, finalStatus, subtotal, tax, total, finalAmountPaid, amount_due, finalTerms, finalNotes, req.params.id);
+    `).run(finalInvoiceNumber, finalClientId, finalDateOfIssue, finalDueDate, finalStatus, subtotal, tax, total, finalAmountPaid, amount_due, finalTerms, finalNotes, req.params.id);
 
     if (Array.isArray(items)) {
       db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(req.params.id);

@@ -3,72 +3,78 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Initial setup — Invosis" />
-<title>Setup — Invosis</title>
+<meta name="description" content="Initial Setup — Invosis" />
+<title>Admin Setup — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <style>
   .auth-wrap {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #0f0f0f;
+    background: var(--bg);
     padding: 24px;
   }
   .auth-card {
-    background: #1a1a2e;
-    border: 1px solid rgba(79,70,229,0.25);
-    border-radius: 16px;
-    padding: 40px 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 40px 36px;
     width: 100%;
-    max-width: 460px;
-    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    max-width: 440px;
+    box-shadow: var(--shadow-md);
   }
   .auth-brand {
     display: flex;
     align-items: center;
     gap: 10px;
     font-size: 22px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 8px;
+    font-weight: 800;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--accent);
+    margin-bottom: 20px;
     text-decoration: none;
     justify-content: center;
   }
   .auth-brand .brand-icon {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
   }
   .auth-title {
-    text-align: center;
     font-size: 18px;
-    font-weight: 600;
-    color: #fff;
-    margin-bottom: 4px;
-    line-height: 1.4;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 6px;
   }
-  .auth-notice {
-    background: rgba(79,70,229,0.10);
-    border: 1px solid rgba(79,70,229,0.30);
-    border-radius: 8px;
+  .auth-subtitle {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    margin-bottom: 20px;
+  }
+  .setup-notice {
+    background: var(--accent-light);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    color: var(--accent-text);
+    border-radius: var(--radius-sm);
     padding: 10px 14px;
     font-size: 12.5px;
-    color: #a5b4fc;
-    margin-bottom: 24px;
-    margin-top: 12px;
-    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 20px;
   }
   .auth-error {
-    background: rgba(239,68,68,0.12);
-    border: 1px solid rgba(239,68,68,0.35);
-    color: #fca5a5;
-    border-radius: 8px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    color: var(--red);
+    border-radius: var(--radius-sm);
     padding: 10px 14px;
     font-size: 13px;
     margin-bottom: 16px;
@@ -76,104 +82,126 @@
   }
   .auth-btn {
     width: 100%;
-    padding: 12px;
-    background: #4f46e5;
+    padding: 11px;
+    background: var(--accent);
     color: #fff;
     border: none;
-    border-radius: 8px;
-    font-size: 15px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s;
-    margin-top: 8px;
+    transition: all 0.15s ease;
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
-  .auth-btn:hover { background: #4338ca; }
+  .auth-btn:hover { background: var(--accent-text); }
   .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
 </head>
 <body>
   <div class="auth-wrap">
     <div class="auth-card">
-      <a class="auth-brand" href="/setup.html">
-        <div class="brand-icon">&#10022;</div>
+      <a class="auth-brand" href="/login.html">
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;color:#fff;"></i></div>
         Invosis
       </a>
-      <div class="auth-title">Welcome to Invosis<br>Set Up Your Admin Account</div>
-      <div class="auth-notice">
-        &#9432; This setup page is only shown once. After creating your account, it will no longer be accessible.
+      <div class="auth-title">Create Administrator</div>
+      <div class="auth-subtitle">Set up your initial admin account to manage Invosis</div>
+
+      <div class="setup-notice">
+        <strong>First-time setup:</strong> This account will have Administrator privileges to manage user accounts. After creating it, this setup wizard will no longer be accessible.
       </div>
 
       <div class="auth-error" id="errorMsg"></div>
 
       <form id="setupForm" autocomplete="on">
-        <div class="field">
-          <label>Your Name</label>
-          <input id="name" type="text" placeholder="Jane Smith" autocomplete="name" required />
+        <div class="field" style="margin-bottom:12px;">
+          <label for="name">Your Name</label>
+          <input type="text" id="name" placeholder="Admin Name" required autocomplete="name" />
         </div>
-        <div class="field">
-          <label>Email</label>
-          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        <div class="field" style="margin-bottom:12px;">
+          <label for="email">Admin Email address</label>
+          <input type="email" id="email" placeholder="admin@example.com" required autocomplete="email" />
         </div>
-        <div class="field">
-          <label>Password</label>
-          <input id="password" type="password" placeholder="Choose a strong password" autocomplete="new-password" required />
+        <div class="field" style="margin-bottom:12px;">
+          <label for="password">Password (min 8 characters)</label>
+          <input type="password" id="password" placeholder="••••••••" required autocomplete="new-password" minlength="8" />
         </div>
-        <div class="field">
-          <label>Confirm Password</label>
-          <input id="confirm" type="password" placeholder="Repeat your password" autocomplete="new-password" required />
+        <div class="field" style="margin-bottom:16px;">
+          <label for="confirm">Confirm Password</label>
+          <input type="password" id="confirm" placeholder="••••••••" required autocomplete="new-password" minlength="8" />
         </div>
-        <button class="auth-btn" type="submit" id="setupBtn">Create Admin Account</button>
+        <button type="submit" class="auth-btn" id="setupBtn">
+          <i data-lucide="shield-check" style="width:15px;height:15px;"></i> Create Admin Account
+        </button>
       </form>
     </div>
   </div>
 
   <script src="/app.js"></script>
   <script>
-    (async function init() {
-      // If setup is not required, redirect to login
+    (async function() {
       try {
-        var setupCheck = await api.get('/api/auth/setup-required');
-        if (setupCheck && !setupCheck.required) {
-          location.href = '/login.html';
-          return;
+        const req = await fetch('/api/auth/setup-required');
+        if (req.ok) {
+          const data = await req.json();
+          if (!data.required) { location.href = '/login.html'; }
         }
-      } catch (e) { /* ignore, assume setup needed */ }
+      } catch (e) {}
+      lucide.createIcons();
     })();
 
     document.getElementById('setupForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       var btn = document.getElementById('setupBtn');
-      var errEl = document.getElementById('errorMsg');
-      errEl.style.display = 'none';
+      var err = document.getElementById('errorMsg');
+      err.style.display = 'none';
 
+      var name = document.getElementById('name').value.trim();
+      var email = document.getElementById('email').value.trim();
       var password = document.getElementById('password').value;
       var confirm = document.getElementById('confirm').value;
 
+      if (!name || !email || !password) {
+        err.textContent = 'All fields are required.';
+        err.style.display = 'block';
+        return;
+      }
       if (password !== confirm) {
-        errEl.textContent = 'Passwords do not match.';
-        errEl.style.display = 'block';
+        err.textContent = 'Passwords do not match.';
+        err.style.display = 'block';
         return;
       }
       if (password.length < 8) {
-        errEl.textContent = 'Password must be at least 8 characters.';
-        errEl.style.display = 'block';
+        err.textContent = 'Password must be at least 8 characters.';
+        err.style.display = 'block';
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Creating account\u2026';
+      btn.innerHTML = '<i data-lucide="loader" style="width:15px;height:15px;"></i> Creating account...';
+      lucide.createIcons();
+
       try {
-        await api.post('/api/auth/setup', {
-          name: document.getElementById('name').value.trim(),
-          email: document.getElementById('email').value.trim(),
-          password: password
+        var res = await fetch('/api/auth/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name, email: email, password: password })
         });
-        location.href = '/index.html';
-      } catch (err) {
-        errEl.textContent = err.message || 'Setup failed. Please try again.';
-        errEl.style.display = 'block';
+        var data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Setup failed');
+        }
+        location.href = '/users.html';
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.style.display = 'block';
         btn.disabled = false;
-        btn.textContent = 'Create Admin Account';
+        btn.innerHTML = '<i data-lucide="shield-check" style="width:15px;height:15px;"></i> Create Admin Account';
+        lucide.createIcons();
       }
     });
   </script>

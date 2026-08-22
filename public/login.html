@@ -3,66 +3,67 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Log in — Invosis" />
-<title>Login — Invosis</title>
+<meta name="description" content="Sign in — Invosis" />
+<title>Sign In — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 <style>
   .auth-wrap {
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #0f0f0f;
+    background: var(--bg);
     padding: 24px;
   }
   .auth-card {
-    background: #1a1a2e;
-    border: 1px solid rgba(79,70,229,0.25);
-    border-radius: 16px;
-    padding: 40px 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 40px 36px;
     width: 100%;
-    max-width: 420px;
-    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    max-width: 400px;
+    box-shadow: var(--shadow-md);
   }
   .auth-brand {
     display: flex;
     align-items: center;
     gap: 10px;
     font-size: 22px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 8px;
+    font-weight: 800;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--accent);
+    margin-bottom: 24px;
     text-decoration: none;
     justify-content: center;
   }
   .auth-brand .brand-icon {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    width: 34px;
+    height: 34px;
+    background: var(--accent);
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .auth-title {
     font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 6px;
   }
   .auth-subtitle {
     text-align: center;
-    color: var(--text-muted, #888);
-    font-size: 14px;
-    margin-bottom: 32px;
-  }
-  .auth-title {
-    text-align: center;
-    font-size: 20px;
-    font-weight: 600;
-    color: #fff;
-    margin-bottom: 4px;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    margin-bottom: 24px;
   }
   .auth-error {
-    background: rgba(239,68,68,0.12);
-    border: 1px solid rgba(239,68,68,0.35);
-    color: #fca5a5;
-    border-radius: 8px;
+    background: var(--red-bg);
+    border: 1px solid var(--red-border);
+    color: var(--red);
+    border-radius: var(--radius-sm);
     padding: 10px 14px;
     font-size: 13px;
     margin-bottom: 16px;
@@ -70,18 +71,22 @@
   }
   .auth-btn {
     width: 100%;
-    padding: 12px;
-    background: #4f46e5;
+    padding: 11px;
+    background: var(--accent);
     color: #fff;
     border: none;
-    border-radius: 8px;
-    font-size: 15px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: all 0.15s ease;
     margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
-  .auth-btn:hover { background: #4338ca; }
+  .auth-btn:hover { background: var(--accent-text); }
   .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
 </head>
@@ -89,68 +94,77 @@
   <div class="auth-wrap">
     <div class="auth-card">
       <a class="auth-brand" href="/login.html">
-        <div class="brand-icon">&#10022;</div>
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;color:#fff;"></i></div>
         Invosis
       </a>
-      <div class="auth-title">Welcome back</div>
-      <div class="auth-subtitle">Sign in to your account</div>
+      <div class="auth-title">Sign In</div>
+      <div class="auth-subtitle">Enter your credentials to access your account</div>
 
       <div class="auth-error" id="errorMsg"></div>
 
       <form id="loginForm" autocomplete="on">
-        <div class="field">
-          <label>Email</label>
-          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+        <div class="field" style="margin-bottom:14px;">
+          <label for="email">Email address</label>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email" />
         </div>
-        <div class="field">
-          <label>Password</label>
-          <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" required />
+        <div class="field" style="margin-bottom:18px;">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" />
         </div>
-        <button class="auth-btn" type="submit" id="loginBtn">Sign In</button>
+        <button type="submit" class="auth-btn" id="loginBtn">
+          <i data-lucide="log-in" style="width:15px;height:15px;"></i> Sign In
+        </button>
       </form>
     </div>
   </div>
 
   <script src="/app.js"></script>
   <script>
-    (async function init() {
-      // Check if first-run setup is required
+    (async function() {
       try {
-        var setupCheck = await api.get('/api/auth/setup-required');
-        if (setupCheck && setupCheck.required) {
-          location.href = '/setup.html';
-          return;
+        const req = await fetch('/api/auth/setup-required');
+        if (req.ok) {
+          const data = await req.json();
+          if (data.required) { location.href = '/setup.html'; return; }
         }
-      } catch (e) { /* ignore */ }
-
-      // Check if already logged in
-      try {
-        var me = await api.get('/api/auth/me');
-        if (me && me.id) {
-          location.href = '/index.html';
-          return;
+        const meReq = await fetch('/api/auth/me');
+        if (meReq.ok) {
+          const me = await meReq.json();
+          location.href = me.role === 'admin' ? '/users.html' : '/index.html';
         }
-      } catch (e) { /* not logged in, stay on page */ }
+      } catch (e) {}
+      lucide.createIcons();
     })();
 
     document.getElementById('loginForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       var btn = document.getElementById('loginBtn');
-      var errEl = document.getElementById('errorMsg');
-      errEl.style.display = 'none';
+      var err = document.getElementById('errorMsg');
+      err.style.display = 'none';
       btn.disabled = true;
-      btn.textContent = 'Signing in\u2026';
+      btn.innerHTML = '<i data-lucide="loader" style="width:15px;height:15px;"></i> Signing in...';
+      lucide.createIcons();
+
+      var email = document.getElementById('email').value.trim();
+      var password = document.getElementById('password').value;
+
       try {
-        await api.post('/api/auth/login', {
-          email: document.getElementById('email').value.trim(),
-          password: document.getElementById('password').value
+        var res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: password })
         });
-        location.href = '/index.html';
-      } catch (err) {
-        errEl.textContent = err.message || 'Invalid email or password.';
-        errEl.style.display = 'block';
+        var data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+        location.href = data.role === 'admin' ? '/users.html' : '/index.html';
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.style.display = 'block';
         btn.disabled = false;
-        btn.textContent = 'Sign In';
+        btn.innerHTML = '<i data-lucide="log-in" style="width:15px;height:15px;"></i> Sign In';
+        lucide.createIcons();
       }
     });
   </script>

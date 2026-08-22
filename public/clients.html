@@ -3,66 +3,47 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Manage clients — Invosis" />
-<title>Clients — Invosis</title>
+<meta name="description" content="Manage contacts — Invosis" />
+<title>Contacts — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
-<style>
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-  .user-chip { font-size: 13px; color: var(--text-muted, #888); }
-  .btn-logout {
-    padding: 5px 14px;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 7px;
-    color: #ccc;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-</style>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
   <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon">&#10022;</div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:15px;height:15px;color:#fff;"></i></div>
       Invosis
     </a>
     <nav>
-      <a href="/index.html">Invoices</a>
-      <a href="/clients.html" class="active">Clients</a>
-      <a href="/settings.html">Settings</a>
-      <a href="/users.html" id="navUsers" style="display:none;">Users</a>
-      <a href="/help.html">Help</a>
+      <a href="/index.html"><i data-lucide="file-text" style="width:14px;height:14px;margin-right:4px;"></i> Invoices</a>
+      <a href="/clients.html" class="active"><i data-lucide="users" style="width:14px;height:14px;margin-right:4px;"></i> Contacts</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:14px;height:14px;margin-right:4px;"></i> Settings</a>
+      <a href="/users.html" id="navUsers" style="display:none;"><i data-lucide="shield" style="width:14px;height:14px;margin-right:4px;"></i> Users</a>
+      <a href="/help.html"><i data-lucide="help-circle" style="width:14px;height:14px;margin-right:4px;"></i> Help</a>
     </nav>
     <div class="topbar-right">
       <span class="user-chip" id="topbarUser"></span>
-      <button class="btn-logout" id="logoutBtn">Logout</button>
+      <button class="btn-logout" id="logoutBtn"><i data-lucide="log-out" style="width:13px;height:13px;"></i> Logout</button>
     </div>
   </div>
 
   <div class="container">
     <div class="page-header">
-      <h1>Clients</h1>
+      <h1>Contacts</h1>
     </div>
 
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#43;</div> Add Client</div>
+      <div class="panel-title"><i data-lucide="user-plus" style="width:16px;height:16px;color:var(--accent);"></i> Add Contact</div>
       <div class="grid-2">
-        <div class="field"><label>Name</label><input id="newName" placeholder="Client name" /></div>
-        <div class="field"><label>Email</label><input id="newEmail" type="email" placeholder="client@example.com" /></div>
+        <div class="field"><label>Name</label><input id="newName" placeholder="Contact or Company name" /></div>
+        <div class="field"><label>Email</label><input id="newEmail" type="email" placeholder="contact@example.com" /></div>
       </div>
       <div class="field"><label>Address</label><textarea id="newAddress" rows="2" placeholder="Street, City, State, Postcode"></textarea></div>
-      <button class="btn btn-primary" id="addBtn">&#43; Add Client</button>
+      <button class="btn btn-primary" id="addBtn"><i data-lucide="plus" style="width:14px;height:14px;margin-right:4px;"></i> Add Contact</button>
     </div>
 
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#128101;</div> All Clients</div>
+      <div class="panel-title"><i data-lucide="users" style="width:16px;height:16px;color:var(--accent);"></i> All Contacts</div>
       <div class="items-table-wrap">
         <table>
           <thead>
@@ -70,16 +51,16 @@
               <th>Name</th>
               <th>Email</th>
               <th>Address</th>
-              <th></th>
+              <th style="width:90px;"></th>
             </tr>
           </thead>
           <tbody id="clientBody"></tbody>
         </table>
       </div>
       <div id="emptyState" class="empty-state" style="display:none;">
-        <div class="empty-state-icon">&#128101;</div>
-        <div class="empty-state-title">No clients yet</div>
-        <div class="empty-state-sub">Add your first client above to get started.</div>
+        <div class="empty-state-icon"><i data-lucide="users" style="width:36px;height:36px;color:var(--text-muted);"></i></div>
+        <div class="empty-state-title">No contacts yet</div>
+        <div class="empty-state-sub">Add your first contact above to get started.</div>
       </div>
     </div>
   </div>
@@ -95,38 +76,46 @@
         var c = clients[i];
         var tr = document.createElement('tr');
         tr.innerHTML =
-          '<td><strong>' + c.name + '</strong></td>' +
-          '<td class="muted">' + (c.email || '&mdash;') + '</td>' +
-          '<td class="muted" style="white-space:pre-wrap;font-size:12px;">' + (c.address || '&mdash;') + '</td>' +
-          '<td><button class="btn btn-sm btn-danger" data-del="' + c.id + '">&times; Delete</button></td>';
+          '<td><strong>' + escHtml(c.name) + '</strong></td>' +
+          '<td class="muted">' + (c.email ? escHtml(c.email) : '&mdash;') + '</td>' +
+          '<td class="muted" style="white-space:pre-wrap;font-size:12px;">' + (c.address ? escHtml(c.address) : '&mdash;') + '</td>' +
+          '<td><button class="btn btn-sm btn-danger" data-del="' + c.id + '"><i data-lucide="trash-2" style="width:13px;height:13px;margin-right:3px;"></i> Delete</button></td>';
         body.appendChild(tr);
       }
       body.querySelectorAll('[data-del]').forEach(function(btn) {
         btn.addEventListener('click', async function() {
-          if (!confirm('Delete this client? Their invoices will remain but reference a missing client.')) return;
+          if (!confirm('Delete this contact? Their existing invoices will remain.')) return;
           try {
             await api.del('/api/clients/' + btn.dataset.del);
             loadClients();
           } catch (err) { toast('Error: ' + err.message); }
         });
       });
+      lucide.createIcons();
+    }
+
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     document.getElementById('addBtn').addEventListener('click', async function() {
       var name = document.getElementById('newName').value.trim();
       if (!name) { toast('Name is required'); return; }
-      await api.post('/api/clients', {
-        name: name,
-        email: document.getElementById('newEmail').value.trim(),
-        address: document.getElementById('newAddress').value.trim()
-      });
-      document.getElementById('newName').value = '';
-      document.getElementById('newEmail').value = '';
-      document.getElementById('newAddress').value = '';
-      toast('Client added!');
-      loadClients();
+      try {
+        await api.post('/api/clients', {
+          name: name,
+          email: document.getElementById('newEmail').value.trim(),
+          address: document.getElementById('newAddress').value.trim()
+        });
+        document.getElementById('newName').value = '';
+        document.getElementById('newEmail').value = '';
+        document.getElementById('newAddress').value = '';
+        toast('Contact added!');
+        loadClients();
+      } catch (err) {
+        toast('Error: ' + err.message);
+      }
     });
-
 
     // ── Auth guard + topbar ──
     (async function authInit() {
@@ -141,6 +130,7 @@
       } catch (e) {
         location.href = '/login.html';
       }
+      lucide.createIcons();
     })();
 
     document.getElementById('logoutBtn').addEventListener('click', async function() {

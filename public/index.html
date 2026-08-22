@@ -3,46 +3,27 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Invosis — Beautiful self-hosted invoicing with n8n automation" />
+<meta name="description" content="Invosis — Beautiful self-hosted invoicing" />
 <title>Invoices — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
-<style>
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-  .user-chip { font-size: 13px; color: var(--text-muted, #888); }
-  .btn-logout {
-    padding: 5px 14px;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 7px;
-    color: #ccc;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-</style>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
   <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon">&#10022;</div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:15px;height:15px;color:#fff;"></i></div>
       Invosis
     </a>
     <nav>
-      <a href="/index.html" class="active">Invoices</a>
-      <a href="/clients.html">Clients</a>
-      <a href="/settings.html">Settings</a>
-      <a href="/users.html" id="navUsers" style="display:none;">Users</a>
-      <a href="/help.html">Help</a>
+      <a href="/index.html" class="active"><i data-lucide="file-text" style="width:14px;height:14px;margin-right:4px;"></i> Invoices</a>
+      <a href="/clients.html"><i data-lucide="users" style="width:14px;height:14px;margin-right:4px;"></i> Contacts</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:14px;height:14px;margin-right:4px;"></i> Settings</a>
+      <a href="/users.html" id="navUsers" style="display:none;"><i data-lucide="shield" style="width:14px;height:14px;margin-right:4px;"></i> Users</a>
+      <a href="/help.html"><i data-lucide="help-circle" style="width:14px;height:14px;margin-right:4px;"></i> Help</a>
     </nav>
     <div class="topbar-right">
       <span class="user-chip" id="topbarUser"></span>
-      <button class="btn-logout" id="logoutBtn">Logout</button>
+      <button class="btn-logout" id="logoutBtn"><i data-lucide="log-out" style="width:13px;height:13px;"></i> Logout</button>
     </div>
   </div>
 
@@ -58,36 +39,36 @@
           <option value="paid">Paid</option>
           <option value="void">Void</option>
         </select>
-        <a class="btn btn-primary" href="/invoice-form.html">&#43; New Invoice</a>
+        <a class="btn btn-primary" href="/invoice-form.html"><i data-lucide="plus" style="width:14px;height:14px;margin-right:4px;"></i> New Invoice</a>
       </div>
     </div>
 
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">Total Invoices</div>
-        <div class="stat-value" id="sTotalCount">&#8212;</div>
-        <div class="stat-icon">&#128190;</div>
+        <div class="stat-value" id="sTotalCount">&mdash;</div>
+        <div class="stat-icon"><i data-lucide="layers" style="width:22px;height:22px;color:var(--text-muted);"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Outstanding</div>
-        <div class="stat-value" id="sOutstanding">&#8212;</div>
-        <div class="stat-icon">&#8987;</div>
+        <div class="stat-value" id="sOutstanding">&mdash;</div>
+        <div class="stat-icon"><i data-lucide="clock" style="width:22px;height:22px;color:var(--blue);"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Overdue</div>
-        <div class="stat-value red" id="sOverdue">&#8212;</div>
-        <div class="stat-icon">&#9888;</div>
+        <div class="stat-value red" id="sOverdue">&mdash;</div>
+        <div class="stat-icon"><i data-lucide="alert-circle" style="width:22px;height:22px;color:var(--red);"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Paid This Month</div>
-        <div class="stat-value green" id="sPaid">&#8212;</div>
-        <div class="stat-icon">&#10003;</div>
+        <div class="stat-value green" id="sPaid">&mdash;</div>
+        <div class="stat-icon"><i data-lucide="check-circle" style="width:22px;height:22px;color:var(--green);"></i></div>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-title">
-        <div class="icon">&#128203;</div>
+        <i data-lucide="file-text" style="width:16px;height:16px;color:var(--accent);"></i>
         Invoice List
       </div>
       <div class="items-table-wrap">
@@ -95,7 +76,7 @@
           <thead>
             <tr>
               <th>Invoice #</th>
-              <th>Client</th>
+              <th>Contact</th>
               <th>Issued</th>
               <th>Due</th>
               <th>Status</th>
@@ -108,7 +89,7 @@
         </table>
       </div>
       <div id="emptyState" class="empty-state" style="display:none;">
-        <div class="empty-state-icon">&#128190;</div>
+        <div class="empty-state-icon"><i data-lucide="file-text" style="width:36px;height:36px;color:var(--text-muted);"></i></div>
         <div class="empty-state-title">No invoices yet</div>
         <div class="empty-state-sub">Create your first invoice to get started.</div>
       </div>
@@ -135,16 +116,16 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML =
-          '<td><a href="/invoice-form.html?id=' + inv.id + '">' + inv.invoice_number + '</a></td>' +
-          '<td>' + (inv.client ? inv.client.name : '<span class="muted">&mdash;</span>') + '</td>' +
+          '<td><a href="/invoice-form.html?id=' + inv.id + '" style="font-weight:600;">' + escHtml(inv.invoice_number) + '</a></td>' +
+          '<td>' + (inv.client ? escHtml(inv.client.name) : '<span class="muted">&mdash;</span>') + '</td>' +
           '<td class="muted">' + inv.date_of_issue + '</td>' +
           '<td class="muted">' + inv.due_date + '</td>' +
           '<td>' + badge(inv.status) + '</td>' +
           '<td class="num">$' + money(inv.total) + '</td>' +
           '<td class="num">$' + money(inv.amount_due) + '</td>' +
-          '<td><div class="row">' +
-            '<a class="btn btn-sm" href="/api/invoices/' + inv.id + '/pdf" target="_blank">PDF</a>' +
-            '<button class="btn btn-sm btn-danger" data-del="' + inv.id + '">&times;</button>' +
+          '<td><div class="row" style="gap:4px;">' +
+            '<a class="btn btn-sm" href="/api/invoices/' + inv.id + '/pdf" target="_blank"><i data-lucide="file-down" style="width:13px;height:13px;margin-right:3px;"></i> PDF</a>' +
+            '<button class="btn btn-sm btn-danger" data-del="' + inv.id + '"><i data-lucide="trash-2" style="width:13px;height:13px;"></i></button>' +
           '</div></td>';
         body.appendChild(tr);
       }
@@ -157,12 +138,18 @@
       body.querySelectorAll('[data-del]').forEach(function(btn) {
         btn.addEventListener('click', async function() {
           if (!confirm('Delete this invoice?')) return;
-          await api.del('/api/invoices/' + btn.dataset.del);
-          loadInvoices();
+          try {
+            await api.del('/api/invoices/' + btn.dataset.del);
+            loadInvoices();
+          } catch(err) { toast('Error: ' + err.message); }
         });
       });
+      lucide.createIcons();
     }
 
+    function escHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
 
     // ── Auth guard + topbar ──
     (async function authInit() {
@@ -177,6 +164,7 @@
       } catch (e) {
         location.href = '/login.html';
       }
+      lucide.createIcons();
     })();
 
     document.getElementById('logoutBtn').addEventListener('click', async function() {

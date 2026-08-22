@@ -90,15 +90,15 @@ function generateInvoicePdf(invoice, settings, out) {
 
     // ---- Table header ----
     const descX = left;
-    const rateX = left + pageWidth * 0.55;
-    const qtyX = left + pageWidth * 0.75;
-    const totalX = left + pageWidth * 0.85;
+    const qtyX = left + pageWidth * 0.55;
+    const rateX = left + pageWidth * 0.68;
+    const totalX = left + pageWidth * 0.83;
     const totalW = right - totalX;
 
     doc.font('Helvetica-Bold').fontSize(9).fillColor(gray);
     doc.text('Description', descX, y);
-    doc.text('Rate', rateX, y, { width: qtyX - rateX - 10, align: 'right' });
-    doc.text('Qty', qtyX, y, { width: totalX - qtyX - 10, align: 'right' });
+    doc.text('Qty', qtyX, y, { width: rateX - qtyX - 10, align: 'right' });
+    doc.text('Rate', rateX, y, { width: totalX - rateX - 10, align: 'right' });
     doc.text('Line Total', totalX, y, { width: totalW, align: 'right' });
     y += 16;
     doc.moveTo(left, y).lineTo(right, y).lineWidth(0.75).strokeColor(rowLine).stroke();
@@ -109,17 +109,17 @@ function generateInvoicePdf(invoice, settings, out) {
     for (const item of invoice.items) {
       const rowStartY = y;
       doc.font('Helvetica').fontSize(10).fillColor(black)
-        .text(item.description, descX, y, { width: rateX - descX - 10 });
+        .text(item.description, descX, y, { width: qtyX - descX - 10 });
       let afterDescY = doc.y;
       if (item.sub_description) {
         doc.font('Helvetica').fontSize(8).fillColor(lightGray)
-          .text(item.sub_description, descX, afterDescY, { width: rateX - descX - 10 });
+          .text(item.sub_description, descX, afterDescY, { width: qtyX - descX - 10 });
         afterDescY = doc.y;
       }
 
       doc.font('Helvetica').fontSize(10).fillColor(black)
-        .text(`$${money(item.rate)}`, rateX, rowStartY, { width: qtyX - rateX - 10, align: 'right' });
-      doc.text(String(item.qty), qtyX, rowStartY, { width: totalX - qtyX - 10, align: 'right' });
+        .text(String(item.qty), qtyX, rowStartY, { width: rateX - qtyX - 10, align: 'right' });
+      doc.text(`$${money(item.rate)}`, rateX, rowStartY, { width: totalX - rateX - 10, align: 'right' });
       doc.text(`$${money(item.line_total)}`, totalX, rowStartY, { width: totalW, align: 'right' });
 
       y = Math.max(afterDescY, rowStartY + 14) + 10;

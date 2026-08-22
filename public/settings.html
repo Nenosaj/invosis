@@ -74,7 +74,17 @@
         <input id="email_reminder_cooldown_days" type="number" min="1" placeholder="3" style="max-width:120px;" />
       </div>
 
-      <button class="btn" id="testWebhookBtn" style="margin-top:12px;"><i data-lucide="play" style="width:14px;height:14px;margin-right:4px;"></i> Run Reminder Sweep Now</button>
+      <div class="field" style="margin-top:14px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+          <input type="checkbox" id="auto_send_on_issue_date" style="width:16px;height:16px;cursor:pointer;" checked />
+          Auto-send draft invoices on Date of Issue
+        </label>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;margin-left:24px;">
+          When enabled, draft invoices whose Date of Issue is today or earlier will automatically be emailed to your contacts during the daily morning sweep.
+        </div>
+      </div>
+
+      <button class="btn" id="testWebhookBtn" style="margin-top:14px;"><i data-lucide="play" style="width:14px;height:14px;margin-right:4px;"></i> Run Reminder Sweep Now</button>
     </div>
 
     <!-- Email Settings -->
@@ -149,6 +159,7 @@
       'business_name', 'business_country', 'business_email', 'currency',
       'invoice_number_prefix', 'default_terms',
       'reminder_days_before_due', 'reminder_send_time',
+      'auto_send_on_issue_date',
       'smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass',
       'email_invoice_subject', 'email_reminder_cooldown_days'
     ];
@@ -157,7 +168,13 @@
       var settings = await api.get('/api/settings');
       settingFields.forEach(function(f) {
         var el = document.getElementById(f);
-        if (el) el.value = settings[f] || '';
+        if (el) {
+          if (el.type === 'checkbox') {
+            el.checked = (settings[f] !== 'false');
+          } else {
+            el.value = settings[f] || '';
+          }
+        }
       });
       lucide.createIcons();
     }
@@ -166,7 +183,13 @@
       var payload = {};
       settingFields.forEach(function(f) {
         var el = document.getElementById(f);
-        if (el) payload[f] = el.value;
+        if (el) {
+          if (el.type === 'checkbox') {
+            payload[f] = el.checked ? 'true' : 'false';
+          } else {
+            payload[f] = el.value;
+          }
+        }
       });
       await api.put('/api/settings', payload);
       toast('Settings saved!');

@@ -1,66 +1,88 @@
 const express = require('express');
-const router = express.Router();
 const db = require('../db');
 const { generateInvoicePdf } = require('../services/pdf');
 const { sendInvoiceEmail } = require('../services/email');
-const { getUserSettings } = require('../db');
 
-function computeTotals(items, taxRate, amountPaid) {
-  const subtotal = items.reduce((s, it) => s + (it.line_total ?? (it.rate * it.qty)), 0);
-  const tax = subtotal * (Number(taxRate) || 0) / 100;
+function getSettings() {
+  const rows = db.prepare('SELECT key, value FROM settings').all();
+  const s = {};
+  for (const r of rows) s[r.key] = r.value;
+  return s;
+}
+
+const router = express.Router();
+
+function nextInvoiceNumber() {
+  const prefixRow = db.prepare("SELECT value FROM settings WHERE key = 'invoice_number_prefix'").get();
+  const prefix = (prefixRow && prefixRow.value) || '';
+  const row = db.prepare('SELECT invoice_number FROM invoices ORDER BY id DESC LIMIT 1').get();
+  let nextNum = 1;
+  if (row && row.invoice_number) {
+    const digits = row.invoice_number.replace(prefix, '').replace(/\D/g, '');
+    const parsed = parseInt(digits, 10);
+    if (!Number.isNaN(parsed)) nextNum = parsed + 1;
+  }
+  return `${prefix}${String(nextNum).padStart(7, '0')}`;
+}
+
+function getFullInvoice(id) {
+  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(id);
+  if (!invoice) return null;
+  const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(invoice.client_id);
+  const items = db
+    .prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order ASC, id ASC')
+    .all(id);
+  return { ...invoice, client, items };
+}
+
+function computeTotals(items, taxRate = 0, amountPaid = 0) {
+  const subtotal = items.reduce((sum, it) => sum + Number(it.line_total || 0), 0);
+  const tax = subtotal * (Number(taxRate) / 100);
   const total = subtotal + tax;
-  const amount_due = Math.max(0, total - (Number(amountPaid) || 0));
+  const amount_due = Math.max(0, total - Number(amountPaid || 0));
   return { subtotal, tax, total, amount_due };
 }
 
-function nextInvoiceNumber(userId) {
-  const count = db.prepare('SELECT COUNT(*) as c FROM invoices WHERE user_id = ?').get(userId).c;
-  const settings = getUserSettings(userId);
-  const prefix = settings.invoice_number_prefix || '';
-  return `${prefix}${(count + 1).toString().padStart(4, '0')}`;
-}
-
-function getFullInvoice(id, userId) {
-  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(id, userId);
-  if (!invoice) return null;
-  const items = db.prepare('SELECT * FROM invoice_items WHERE invoice_id = ? ORDER BY sort_order ASC').all(id);
-  const client = db.prepare('SELECT id, name, email, address FROM clients WHERE id = ? AND user_id = ?').get(invoice.client_id, userId);
-  return { ...invoice, items, client };
-}
-
+// GET /api/invoices?status=sent&overdue=true
 router.get('/', (req, res) => {
-  const { status } = req.query;
-  let query = 'SELECT * FROM invoices WHERE user_id = ?';
-  const params = [req.session.userId];
+  const { status, overdue } = req.query;
+  let query = 'SELECT * FROM invoices';
+  const conditions = [];
+  const params = [];
 
   if (status) {
-    query += ' AND status = ?';
+    conditions.push('status = ?');
     params.push(status);
   }
-  query += ' ORDER BY due_date ASC';
+  if (overdue === 'true') {
+    conditions.push("status = 'sent' AND due_date < date('now')");
+  }
+  if (conditions.length) query += ' WHERE ' + conditions.join(' AND ');
+  query += ' ORDER BY date_of_issue DESC, id DESC';
 
   const invoices = db.prepare(query).all(...params);
   const withClients = invoices.map((inv) => {
-    const client = db.prepare('SELECT id, name, email FROM clients WHERE id = ? AND user_id = ?').get(inv.client_id, req.session.userId);
+    const client = db.prepare('SELECT id, name, email FROM clients WHERE id = ?').get(inv.client_id);
     return { ...inv, client };
   });
   res.json(withClients);
 });
 
 router.get('/:id', (req, res) => {
-  const invoice = getFullInvoice(req.params.id, req.session.userId);
+  const invoice = getFullInvoice(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
   res.json(invoice);
 });
 
+// POST /api/invoices
+// body: { client_id, date_of_issue, due_date, tax_rate, terms, notes, items: [{description, sub_description, rate, qty}] }
 router.post('/', (req, res) => {
-  const { client_id, date_of_issue, due_date, tax_rate = 0, terms, notes, items } = req.body || {};
-  const userId = req.session.userId;
+  const { client_id, invoice_number: reqInvoiceNumber, date_of_issue, due_date, tax_rate = 0, terms, notes, items } = req.body || {};
 
   if (!client_id || !date_of_issue || !due_date || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'client_id, date_of_issue, due_date, and at least one item are required' });
   }
-  const client = db.prepare('SELECT * FROM clients WHERE id = ? AND user_id = ?').get(client_id, userId);
+  const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(client_id);
   if (!client) return res.status(400).json({ error: 'client_id does not reference an existing client' });
 
   const normalizedItems = items.map((it, idx) => ({
@@ -73,24 +95,23 @@ router.post('/', (req, res) => {
   }));
 
   const { subtotal, tax, total, amount_due } = computeTotals(normalizedItems, tax_rate, 0);
-  const invoice_number = nextInvoiceNumber(userId);
+  const invoice_number = (reqInvoiceNumber && reqInvoiceNumber.trim()) || nextInvoiceNumber();
 
   const insertInvoice = db.prepare(`
     INSERT INTO invoices
-      (user_id, invoice_number, client_id, date_of_issue, due_date, status, currency, subtotal, tax, total, amount_paid, amount_due, terms, notes)
-    VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0, ?, ?, ?)
+      (invoice_number, client_id, date_of_issue, due_date, status, currency, subtotal, tax, total, amount_paid, amount_due, terms, notes)
+    VALUES (?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0, ?, ?, ?)
   `);
   const insertItem = db.prepare(`
     INSERT INTO invoice_items (invoice_id, description, sub_description, rate, qty, line_total, sort_order)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
 
-  const settings = getUserSettings(userId);
-  const currency = settings.currency || 'AUD';
+  const currencyRow = db.prepare("SELECT value FROM settings WHERE key = 'currency'").get();
+  const currency = (currencyRow && currencyRow.value) || 'AUD';
 
   const tx = db.transaction(() => {
     const info = insertInvoice.run(
-      userId,
       invoice_number,
       client_id,
       date_of_issue,
@@ -110,19 +131,20 @@ router.post('/', (req, res) => {
   });
 
   const id = tx();
-  const invoice = getFullInvoice(id, userId);
+  const invoice = getFullInvoice(id);
   res.status(201).json(invoice);
 });
 
+// PUT /api/invoices/:id  - full update (status, dates, terms, items, tax_rate)
 router.put('/:id', (req, res) => {
-  const userId = req.session.userId;
-  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
 
   const {
-    client_id, date_of_issue, due_date, tax_rate, terms, notes, items, amount_paid, status
+    client_id, invoice_number, date_of_issue, due_date, tax_rate, terms, notes, items, amount_paid, status
   } = req.body || {};
 
+  const finalInvoiceNumber = (invoice_number && invoice_number.trim()) ? invoice_number.trim() : existing.invoice_number;
   const finalClientId = client_id ?? existing.client_id;
   const finalDateOfIssue = date_of_issue ?? existing.date_of_issue;
   const finalDueDate = due_date ?? existing.due_date;
@@ -157,11 +179,11 @@ router.put('/:id', (req, res) => {
   const tx = db.transaction(() => {
     db.prepare(`
       UPDATE invoices SET
-        client_id = ?, date_of_issue = ?, due_date = ?, status = ?,
+        invoice_number = ?, client_id = ?, date_of_issue = ?, due_date = ?, status = ?,
         subtotal = ?, tax = ?, total = ?, amount_paid = ?, amount_due = ?,
         terms = ?, notes = ?, updated_at = datetime('now')
-      WHERE id = ? AND user_id = ?
-    `).run(finalClientId, finalDateOfIssue, finalDueDate, finalStatus, subtotal, tax, total, finalAmountPaid, amount_due, finalTerms, finalNotes, req.params.id, userId);
+      WHERE id = ?
+    `).run(finalInvoiceNumber, finalClientId, finalDateOfIssue, finalDueDate, finalStatus, subtotal, tax, total, finalAmountPaid, amount_due, finalTerms, finalNotes, req.params.id);
 
     if (Array.isArray(items)) {
       db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(req.params.id);
@@ -176,48 +198,50 @@ router.put('/:id', (req, res) => {
   });
   tx();
 
-  const invoice = getFullInvoice(req.params.id, userId);
+  const invoice = getFullInvoice(req.params.id);
   res.json(invoice);
 });
 
 router.delete('/:id', (req, res) => {
-  const userId = req.session.userId;
-  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
-  db.prepare('DELETE FROM invoices WHERE id = ? AND user_id = ?').run(req.params.id, userId);
+  db.prepare('DELETE FROM invoices WHERE id = ?').run(req.params.id);
   res.status(204).end();
 });
 
+// POST /api/invoices/:id/send  -> marks as sent, emails client
 router.post('/:id/send', async (req, res) => {
-  const userId = req.session.userId;
-  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
-  db.prepare("UPDATE invoices SET status = 'sent', updated_at = datetime('now') WHERE id = ? AND user_id = ?").run(req.params.id, userId);
-  const invoice = getFullInvoice(req.params.id, userId);
-  const settings = getUserSettings(userId);
+  db.prepare("UPDATE invoices SET status = 'sent', updated_at = datetime('now') WHERE id = ?").run(req.params.id);
+  const invoice = getFullInvoice(req.params.id);
+  // Send invoice email to client (non-blocking)
+  const settings = getSettings();
   sendInvoiceEmail(invoice, settings).catch((err) => console.error('[email] sendInvoiceEmail error:', err.message));
   res.json(invoice);
 });
 
+// POST /api/invoices/:id/mark-paid  body: { amount_paid } optional, defaults to full total
 router.post('/:id/mark-paid', (req, res) => {
-  const userId = req.session.userId;
-  const existing = db.prepare('SELECT * FROM invoices WHERE id = ? AND user_id = ?').get(req.params.id, userId);
+  const existing = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Invoice not found' });
   const amountPaid = req.body && req.body.amount_paid != null ? Number(req.body.amount_paid) : existing.total;
   const amountDue = Math.max(0, existing.total - amountPaid);
   const newStatus = amountDue <= 0 ? 'paid' : existing.status;
   db.prepare(`
-    UPDATE invoices SET amount_paid = ?, amount_due = ?, status = ?, updated_at = datetime('now') WHERE id = ? AND user_id = ?
-  `).run(amountPaid, amountDue, newStatus, req.params.id, userId);
-  const invoice = getFullInvoice(req.params.id, userId);
+    UPDATE invoices SET amount_paid = ?, amount_due = ?, status = ?, updated_at = datetime('now') WHERE id = ?
+  `).run(amountPaid, amountDue, newStatus, req.params.id);
+  const invoice = getFullInvoice(req.params.id);
   res.json(invoice);
 });
 
+// GET /api/invoices/:id/pdf
 router.get('/:id/pdf', async (req, res) => {
-  const userId = req.session.userId;
-  const invoice = getFullInvoice(req.params.id, userId);
+  const invoice = getFullInvoice(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
-  const settings = getUserSettings(userId);
+  const settingsRows = db.prepare('SELECT key, value FROM settings').all();
+  const settings = {};
+  for (const row of settingsRows) settings[row.key] = row.value;
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="invoice-${invoice.invoice_number}.pdf"`);

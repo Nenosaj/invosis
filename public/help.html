@@ -6,370 +6,182 @@
 <meta name="description" content="Help & Documentation — Invosis" />
 <title>Help — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
-<style>
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-  .user-chip { font-size: 13px; color: var(--text-muted, #888); }
-  .btn-logout {
-    padding: 5px 14px;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 7px;
-    color: #ccc;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-
-  /* Help/docs styles */
-  .help-toc {
-    background: rgba(255,255,255,0.03);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px;
-    padding: 20px 24px;
-    margin-bottom: 32px;
-  }
-  .help-toc h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted,#888); margin-bottom: 12px; }
-  .help-toc ol { margin: 0; padding-left: 20px; }
-  .help-toc li { margin-bottom: 6px; }
-  .help-toc a { color: #818cf8; text-decoration: none; font-size: 14px; }
-  .help-toc a:hover { text-decoration: underline; }
-
-  .help-section {
-    margin-bottom: 40px;
-    scroll-margin-top: 80px;
-  }
-  .help-section h2 {
-    font-size: 20px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .help-section h2 .section-icon {
-    width: 32px;
-    height: 32px;
-    background: rgba(79,70,229,0.15);
-    border: 1px solid rgba(79,70,229,0.25);
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-    flex-shrink: 0;
-  }
-  .help-section p {
-    color: #bbb;
-    font-size: 14px;
-    line-height: 1.7;
-    margin-bottom: 12px;
-  }
-  .help-section ol, .help-section ul {
-    color: #bbb;
-    font-size: 14px;
-    line-height: 1.7;
-    padding-left: 22px;
-    margin-bottom: 12px;
-  }
-  .help-section li { margin-bottom: 6px; }
-  .help-section strong { color: #e2e8f0; }
-  .help-section code {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 4px;
-    padding: 1px 6px;
-    font-family: monospace;
-    font-size: 12.5px;
-    color: #a5b4fc;
-  }
-
-  .tip-box {
-    background: rgba(79,70,229,0.10);
-    border: 1px solid rgba(79,70,229,0.25);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-size: 13.5px;
-    color: #a5b4fc;
-    margin: 14px 0;
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .tip-box .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-
-  .warn-box {
-    background: rgba(245,158,11,0.08);
-    border: 1px solid rgba(245,158,11,0.25);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-size: 13.5px;
-    color: #fbbf24;
-    margin: 14px 0;
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .warn-box .tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-
-  .status-flow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: 14px 0;
-  }
-  .status-flow .arrow { color: var(--text-muted,#888); font-size: 18px; }
-</style>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js">
-  lucide.createIcons();
-</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
-    <div class="topbar">
+  <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon"><i data-lucide="zap" style="width:14px;height:14px;color:#fff"></i></div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:15px;height:15px;color:#fff;"></i></div>
       Invosis
     </a>
     <nav>
-      <a href="/index.html"><i data-lucide="layout-dashboard" style="width:15px;height:15px"></i> Invoices</a>
-      <a href="/clients.html"><i data-lucide="users" style="width:15px;height:15px"></i> Clients</a>
-      <a href="/settings.html"><i data-lucide="settings" style="width:15px;height:15px"></i> Settings</a>
-      <a href="/help.html" class="active"><i data-lucide="help-circle" style="width:15px;height:15px"></i> Help</a>
-    </nav>
-    <div class="topbar-right">
-      <span id="topbarUser" class="topbar-username"></span>
-      <button id="logoutBtn" class="icon-btn" title="Logout">
-        <i data-lucide="log-out" style="width:15px;height:15px"></i> Logout
-      </button>
-    </div>
-  </div>
-      Invosis
-    </a>
-    <nav>
-      <a href="/index.html">Invoices</a>
-      <a href="/clients.html">Clients</a>
-      <a href="/settings.html">Settings</a>
-      <a href="/users.html" id="navUsers" style="display:none;">Users</a>
-      <a href="/help.html" class="active">Help</a>
+      <a href="/index.html"><i data-lucide="file-text" style="width:14px;height:14px;margin-right:4px;"></i> Invoices</a>
+      <a href="/clients.html"><i data-lucide="users" style="width:14px;height:14px;margin-right:4px;"></i> Contacts</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:14px;height:14px;margin-right:4px;"></i> Settings</a>
+      <a href="/users.html" id="navUsers" style="display:none;"><i data-lucide="shield" style="width:14px;height:14px;margin-right:4px;"></i> Users</a>
+      <a href="/help.html" class="active"><i data-lucide="help-circle" style="width:14px;height:14px;margin-right:4px;"></i> Help</a>
     </nav>
     <div class="topbar-right">
       <span class="user-chip" id="topbarUser"></span>
-      <button class="btn-logout" id="logoutBtn">Logout</button>
+      <button class="btn-logout" id="logoutBtn"><i data-lucide="log-out" style="width:13px;height:13px;"></i> Logout</button>
     </div>
   </div>
 
   <div class="container">
     <div class="page-header">
-      <h1>&#128214; Help &amp; Documentation</h1>
+      <h1>Help &amp; Documentation</h1>
     </div>
 
     <!-- Table of Contents -->
     <div class="help-toc">
       <h3>On this page</h3>
       <ol>
-        <li><a href="#getting-started">Getting Started</a></li>
-        <li><a href="#creating-invoice">Creating an Invoice</a></li>
-        <li><a href="#statuses">Invoice Statuses</a></li>
-        <li><a href="#pdf-export">PDF Export</a></li>
-        <li><a href="#email-reminders">Email Reminders</a></li>
-        <li><a href="#backup">Backup &amp; Restore</a></li>
-        <li><a href="#managing-users">Managing Users (Admin)</a></li>
-        <li><a href="#n8n">n8n Integration</a></li>
+        <li><a href="#getting-started">1. Getting Started</a></li>
+        <li><a href="#creating-invoice">2. Creating an Invoice</a></li>
+        <li><a href="#statuses">3. Invoice Statuses</a></li>
+        <li><a href="#pdf-export">4. PDF Export</a></li>
+        <li><a href="#email-reminders">5. Email Reminders</a></li>
+        <li><a href="#backup">6. Backup &amp; Export</a></li>
+        <li><a href="#managing-users">7. User Accounts &amp; Admin</a></li>
+        <li><a href="#n8n">8. n8n Automation</a></li>
       </ol>
     </div>
 
     <!-- 1. Getting Started -->
     <div class="help-section" id="getting-started">
-      <h2><span class="section-icon">&#128640;</span> 1. Getting Started</h2>
-      <p>We recommend setting up Invosis in this order to get the best experience:</p>
+      <h2><span class="section-icon"><i data-lucide="rocket" style="width:18px;height:18px;"></i></span> 1. Getting Started</h2>
+      <p>We recommend setting up Invosis in this order to get the best invoicing experience:</p>
       <ol>
         <li>
-          <strong>Configure Settings</strong> — Head to <a href="/settings.html" style="color:#818cf8;">Settings</a> first.
-          Enter your business name, email address, and currency. These appear on all generated invoices.
-          Optionally configure SMTP to enable automatic email delivery.
+          <strong>Configure Settings</strong> — Head to <a href="/settings.html">Settings</a> first.
+          Enter your business name, country, currency, and payment instructions (e.g. bank transfer / BSB details). These appear automatically on all generated invoices.
         </li>
         <li>
-          <strong>Add your Clients</strong> — Go to <a href="/clients.html" style="color:#818cf8;">Clients</a>
-          and add the people or companies you bill. You'll need at least one client before you can create an invoice.
+          <strong>Add your Contacts</strong> — Go to <a href="/clients.html">Contacts</a> and add the people or companies you bill. You need at least one contact before creating an invoice.
         </li>
         <li>
-          <strong>Create your first Invoice</strong> — Go to <a href="/index.html" style="color:#818cf8;">Invoices</a>
-          and click <strong>+ New Invoice</strong>.
+          <strong>Create your first Invoice</strong> — Go to <a href="/index.html">Invoices</a> and click <strong>+ New Invoice</strong>.
         </li>
       </ol>
       <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>Save frequently used line items (e.g. "Consulting — $150/hr") as <strong>templates</strong> in Settings &rarr; Saved Line Item Templates. They appear as quick-add chips on every invoice form.</span>
+        <span class="tip-icon"><i data-lucide="lightbulb" style="width:16px;height:16px;"></i></span>
+        <span>Save frequently used items (e.g. "Consulting — $150/hr") as templates in <strong>Settings &rarr; Saved Line Item Templates</strong>. They will appear as 1-click quick-add chips on every invoice.</span>
       </div>
     </div>
 
     <!-- 2. Creating an Invoice -->
     <div class="help-section" id="creating-invoice">
-      <h2><span class="section-icon">&#128203;</span> 2. Creating an Invoice</h2>
-      <p>Click <strong>+ New Invoice</strong> from the Invoices page. Fill in the following fields:</p>
-      <ol>
-        <li><strong>Client</strong> — Select the client this invoice is for.</li>
-        <li><strong>Invoice Number</strong> — Auto-generated but editable. Prefix is set in Settings.</li>
+      <h2><span class="section-icon"><i data-lucide="file-plus" style="width:18px;height:18px;"></i></span> 2. Creating an Invoice</h2>
+      <p>Click <strong>+ New Invoice</strong> from the Invoices dashboard. Fill in the following fields:</p>
+      <ul>
+        <li><strong>Contact</strong> — Select the contact/client this invoice is billed to.</li>
+        <li><strong>Invoice Number</strong> — Automatically suggested (e.g. <code>0000001</code>) with your optional prefix, but completely <strong>editable</strong> if you want a custom number.</li>
         <li><strong>Date of Issue</strong> — Defaults to today.</li>
         <li><strong>Due Date</strong> — Defaults to 14 days from today.</li>
-        <li><strong>Line Items</strong> — Add rows for each service or product. Each has a Description, optional Sub-description, Rate (unit price), and Quantity. The total is calculated automatically.</li>
-        <li><strong>Tax Rate (%)</strong> — Applied to the subtotal. Leave at 0 if not applicable.</li>
-        <li><strong>Amount Already Paid</strong> — For partial payments; reduces the amount due shown on the invoice.</li>
-        <li><strong>Terms &amp; Notes</strong> — Payment terms and any additional notes for the client.</li>
-      </ol>
-      <p>Click <strong>Save Invoice</strong>. The invoice is saved as a <em>Draft</em>.</p>
-      <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>Use the quick-add chips at the top of the line items section to insert saved templates in one click.</span>
-      </div>
+        <li><strong>Line Items</strong> — Enter description, quantity (Qty), and unit rate. Totals compute automatically.</li>
+        <li><strong>Payment Terms &amp; Notes</strong> — Pre-filled from your Settings, but customizable per invoice.</li>
+      </ul>
+      <p>Click <strong>Save Invoice</strong>. The invoice is created in <strong>Draft</strong> status so you can review or adjust it before sending.</p>
     </div>
 
     <!-- 3. Invoice Statuses -->
     <div class="help-section" id="statuses">
-      <h2><span class="section-icon">&#127384;</span> 3. Invoice Statuses</h2>
+      <h2><span class="section-icon"><i data-lucide="git-commit" style="width:18px;height:18px;"></i></span> 3. Invoice Statuses</h2>
+      <p>Invoices progress through a simple, clear lifecycle:</p>
       <div class="status-flow">
-        <span class="badge" style="background:rgba(148,163,184,0.15);color:#94a3b8;border:1px solid rgba(148,163,184,0.3);border-radius:6px;padding:3px 12px;font-size:12px;">Draft</span>
+        <span class="badge draft">draft</span>
         <span class="arrow">&rarr;</span>
-        <span class="badge" style="background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3);border-radius:6px;padding:3px 12px;font-size:12px;">Sent</span>
+        <span class="badge sent">sent</span>
         <span class="arrow">&rarr;</span>
-        <span class="badge" style="background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.3);border-radius:6px;padding:3px 12px;font-size:12px;">Paid</span>
+        <span class="badge paid">paid</span>
       </div>
-      <ul>
-        <li><strong>Draft</strong> — The invoice is created but not yet sent to the client. No email reminders are sent for drafts. You can freely edit a draft invoice.</li>
-        <li><strong>Sent</strong> — You've marked the invoice as sent (or it was emailed). The system will now monitor the due date and can send reminders. The invoice becomes read-only in terms of status flow.</li>
-        <li><strong>Overdue</strong> — The due date has passed and the invoice is still unpaid. The system automatically marks invoices overdue during the nightly reminder sweep.</li>
-        <li><strong>Paid</strong> — The invoice has been settled. No further reminders are sent.</li>
-        <li><strong>Void</strong> — The invoice is cancelled. Voided invoices are excluded from statistics.</li>
+      <div class="status-flow" style="margin-top:4px;">
+        <span style="color:var(--text-muted);font-size:13px;">(if past due date)</span>
+        <span class="badge sent">sent</span>
+        <span class="arrow">&rarr;</span>
+        <span class="badge overdue">overdue</span>
+      </div>
+      <ul style="margin-top:14px;">
+        <li><strong>Draft</strong> — Newly created invoice. You can edit all fields freely. Reminders are not sent for drafts.</li>
+        <li><strong>Sent</strong> — Click <strong>Mark as Sent</strong> when you deliver the invoice to the contact. Starts reminder tracking.</li>
+        <li><strong>Overdue</strong> — Automatically flagged by the system when a sent invoice passes its due date without full payment.</li>
+        <li><strong>Paid</strong> — Click <strong>Mark as Paid</strong> when payment is received. Stops all reminder emails.</li>
+        <li><strong>Void</strong> — Cancelled invoice. Excluded from outstanding totals.</li>
       </ul>
-      <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>To transition statuses, open an invoice and use the action buttons (<strong>Mark as Sent</strong>, <strong>Mark as Paid</strong>) that appear next to the current status badge.</span>
-      </div>
     </div>
 
     <!-- 4. PDF Export -->
     <div class="help-section" id="pdf-export">
-      <h2><span class="section-icon">&#128196;</span> 4. PDF Export</h2>
-      <p>Every invoice can be exported as a professional PDF. There are two ways to access it:</p>
-      <ol>
-        <li>From the <strong>Invoices list</strong>: click the <strong>PDF</strong> button in the Actions column on any row.</li>
-        <li>From the <strong>Invoice form</strong>: click the <strong>&#128196; View PDF</strong> button in the top action bar (only visible when editing an existing invoice).</li>
-      </ol>
-      <p>The PDF opens in a new browser tab. Use your browser's print dialog (<code>Ctrl+P</code> / <code>Cmd+P</code>) to save it as a PDF file or send it to a printer.</p>
-      <p>The PDF includes your business details (from Settings), client info, all line items, tax breakdown, and payment terms.</p>
+      <h2><span class="section-icon"><i data-lucide="printer" style="width:18px;height:18px;"></i></span> 4. PDF Generation &amp; Export</h2>
+      <p>Every invoice has a high-resolution, print-ready PDF generated dynamically:</p>
+      <ul>
+        <li>From the invoice list, click the <strong>PDF</strong> button next to any invoice.</li>
+        <li>From the edit invoice screen, click <strong>View PDF</strong> at the top right.</li>
+        <li>The PDF opens inline in your browser for instant viewing, printing, or downloading.</li>
+      </ul>
+      <p>The PDF includes your business branding, contact details, issue/due dates, itemized table with quantities and rates, taxes, and payment instructions.</p>
     </div>
 
     <!-- 5. Email Reminders -->
     <div class="help-section" id="email-reminders">
-      <h2><span class="section-icon">&#9993;</span> 5. Email Reminders</h2>
-      <p>Invosis can automatically email clients when invoices are marked as Sent, and send reminder emails for invoices approaching or past their due date — no n8n required.</p>
-      <p><strong>Setup:</strong> Go to <a href="/settings.html" style="color:#818cf8;">Settings &rarr; Email Settings</a> and fill in your SMTP credentials.</p>
-      <div class="warn-box">
-        <span class="tip-icon">&#9888;</span>
-        <span><strong>Gmail users:</strong> Use your Gmail address as the username and generate an <strong>App Password</strong> at <a href="https://myaccount.google.com/apppasswords" target="_blank" style="color:#fbbf24;">myaccount.google.com/apppasswords</a> (requires 2FA enabled). Do <em>not</em> use your regular Gmail password — it won't work.</span>
-      </div>
-      <p><strong>When reminders fire:</strong></p>
+      <h2><span class="section-icon"><i data-lucide="mail" style="width:18px;height:18px;"></i></span> 5. Email &amp; Automatic Reminders</h2>
+      <p>Invosis can automatically email your contacts when invoices are sent, upcoming, or overdue.</p>
+      <ol>
+        <li>Go to <a href="/settings.html">Settings &rarr; Email / SMTP</a>.</li>
+        <li>Enter your SMTP details (e.g. Gmail with an App Password).</li>
+        <li>Click <strong>Send Test Email</strong> to verify that your credentials work.</li>
+      </ol>
+      <p>Once SMTP is configured:</p>
       <ul>
-        <li><strong>Due-soon reminders</strong> — Sent X days before the due date (configurable in Settings &rarr; <em>Reminder days before due</em>).</li>
-        <li><strong>Overdue reminders</strong> — Sent when an invoice's due date has passed and it's still unpaid.</li>
-        <li><strong>Cooldown</strong> — Each client is only reminded once per N days (configurable via <em>Reminder Cooldown</em>), preventing spam.</li>
+        <li>Clicking <strong>Mark as Sent</strong> will send an email with the invoice details directly to your contact.</li>
+        <li>The automated daily reminder sweep runs every morning and emails contacts with overdue or due-soon invoices.</li>
       </ul>
-      <p>To manually trigger the reminder sweep (useful for testing), go to Settings and click <strong>&#9654; Run Reminder Sweep Now</strong>.</p>
-      <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>Use the <strong>&#9993; Send Test Email to Yourself</strong> button in Settings to verify your SMTP configuration before relying on it for clients.</span>
+      <div class="warn-box">
+        <span class="tip-icon"><i data-lucide="alert-triangle" style="width:16px;height:16px;"></i></span>
+        <span>For Gmail, make sure to use an <strong>App Password</strong> (generated from your Google Account &rarr; Security &rarr; 2-Step Verification) rather than your main Google password.</span>
       </div>
     </div>
 
-    <!-- 6. Backup & Restore -->
+    <!-- 6. Backup & Export -->
     <div class="help-section" id="backup">
-      <h2><span class="section-icon">&#128190;</span> 6. Backup &amp; Restore</h2>
-      <p>Invosis stores all data in a local SQLite database. You can download a full JSON backup at any time from <a href="/settings.html" style="color:#818cf8;">Settings &rarr; Backup &amp; Export</a>.</p>
+      <h2><span class="section-icon"><i data-lucide="download-cloud" style="width:18px;height:18px;"></i></span> 6. Backup &amp; Data Export</h2>
+      <p>Your data belongs to you. You can export a full, dated backup of your workspace at any time:</p>
       <ol>
-        <li>Go to <a href="/settings.html" style="color:#818cf8;">Settings</a> and scroll to <strong>Backup &amp; Export</strong>.</li>
-        <li>Click <strong>&#11015; Download Backup</strong>.</li>
-        <li>A file named <code>invosis-backup-YYYY-MM-DD.json</code> will be saved to your Downloads folder.</li>
+        <li>Go to <a href="/settings.html">Settings &rarr; Backup &amp; Export</a>.</li>
+        <li>Click <strong>Download Backup (.json)</strong>.</li>
+        <li>A file named <code>invosis-backup-YYYY-MM-DD.json</code> will be saved to your device.</li>
       </ol>
-      <p>The backup includes all invoices, clients, line items, and settings. Keep regular backups, especially before server upgrades.</p>
-      <div class="warn-box">
-        <span class="tip-icon">&#9888;</span>
-        <span>Restore functionality requires server-side import. Contact your administrator or refer to the server documentation to restore from a backup file.</span>
-      </div>
+      <p>The backup contains all your contacts, invoices, line items, item templates, and settings in clean JSON format.</p>
     </div>
 
     <!-- 7. Managing Users -->
     <div class="help-section" id="managing-users">
-      <h2><span class="section-icon">&#128101;</span> 7. Managing Users <span style="font-size:12px;background:rgba(245,158,11,0.15);color:#fbbf24;border:1px solid rgba(245,158,11,0.3);border-radius:6px;padding:2px 8px;font-weight:600;margin-left:8px;vertical-align:middle;">Admin only</span></h2>
-      <p>Admins can manage user accounts from the <a href="/users.html" style="color:#818cf8;">Users</a> page.</p>
-      <p><strong>Adding a user:</strong></p>
-      <ol>
-        <li>Go to <a href="/users.html" style="color:#818cf8;">Users</a>.</li>
-        <li>Fill in the new user's Name, Email, an initial Password, and their Role (<em>User</em> or <em>Admin</em>).</li>
-        <li>Click <strong>+ Add User</strong>. The user can log in immediately with these credentials.</li>
-      </ol>
-      <p><strong>Editing a user:</strong> Click <strong>Edit</strong> next to any user to update their name, email, or role inline.</p>
-      <p><strong>Resetting a password:</strong> Click <strong>Reset PW</strong> next to a user. You'll be prompted for the new password. Share it with the user securely.</p>
-      <p><strong>Deleting a user:</strong> Click <strong>&times; Delete</strong> next to a user. You cannot delete your own account.</p>
-      <p><strong>Changing your own password:</strong> Scroll to the <em>Change My Password</em> section at the bottom of the Users page.</p>
-      <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>Users with the <strong>Admin</strong> role have full access including Settings, User Management, and all invoices/clients. Regular <strong>Users</strong> can manage invoices and clients but cannot access Settings or User Management.</span>
-      </div>
+      <h2><span class="section-icon"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span> 7. User Accounts &amp; Admin</h2>
+      <p>Invosis supports multiple isolated user workspaces:</p>
+      <ul>
+        <li><strong>Admin</strong> — The administrator manages user accounts from the <strong>Users</strong> dashboard (add new users, edit accounts, reset passwords). Admins focus on system management.</li>
+        <li><strong>User</strong> — Regular users get their own private, completely isolated invoicing workspace (own contacts, own invoices, own templates, and own settings).</li>
+      </ul>
+      <p>To change your own password, visit the <strong>Users</strong> page (admins) or use your account settings.</p>
     </div>
 
     <!-- 8. n8n Integration -->
     <div class="help-section" id="n8n">
-      <h2><span class="section-icon">&#9889;</span> 8. n8n Integration</h2>
-      <p>Invosis exposes a webhook endpoint that n8n can call to trigger the reminder sweep automatically on a schedule. This is useful if you want to automate reminder emails without manually clicking the button.</p>
-      <p>In n8n, create a <strong>Schedule Trigger</strong> node (e.g. daily at 9am) and connect it to an <strong>HTTP Request</strong> node with:</p>
+      <h2><span class="section-icon"><i data-lucide="cpu" style="width:18px;height:18px;"></i></span> 8. n8n Automation Webhook</h2>
+      <p>Connect Invosis to <a href="https://n8n.io" target="_blank" rel="noopener">n8n</a> or any webhook consumer for automated accounting and notifications:</p>
       <ul>
-        <li><strong>Method:</strong> <code>POST</code></li>
-        <li><strong>URL:</strong> <code>http://&lt;your-server&gt;/api/reminders/trigger</code></li>
-        <li><strong>Headers:</strong> None required (runs locally)</li>
+        <li>In <a href="/settings.html">Settings</a>, paste your n8n Webhook URL.</li>
+        <li>Invosis fires <code>POST</code> payloads on events such as <code>invoice.created</code>, <code>invoice.sent</code>, <code>invoice.paid</code>, and <code>invoice.overdue</code>.</li>
       </ul>
-      <p>The endpoint returns a summary of how many overdue and due-soon invoices were found, and how many reminder emails were sent.</p>
       <div class="tip-box">
-        <span class="tip-icon">&#128161;</span>
-        <span>You can also trigger the sweep manually at any time from <a href="/settings.html" style="color:#818cf8;">Settings &rarr; Run Reminder Sweep Now</a>, making n8n optional.</span>
+        <span class="tip-icon"><i data-lucide="lightbulb" style="width:16px;height:16px;"></i></span>
+        <span>You can also trigger the reminder sweep manually at any time from <a href="/settings.html">Settings &rarr; Run Reminder Sweep Now</a>.</span>
       </div>
     </div>
   </div>
 
   <script src="/app.js"></script>
   <script>
-
-async function authInit() {
-  try {
-    const me = await fetch('/api/auth/me').then(r => { if (!r.ok) throw new Error(); return r.json(); });
-    const nameEl = document.getElementById('topbarUser');
-    if (nameEl) nameEl.textContent = me.name;
-    if (me.role === 'admin') { window.location.href = '/users.html'; return false; }
-  } catch(e) {
-    window.location.href = '/login.html';
-    return false;
-  }
-  return true;
-}
-
-function setupLogout() {
-  const btn = document.getElementById('logoutBtn');
-  if (btn) btn.addEventListener('click', async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = '/login.html';
-  });
-}
-
-authInit().then(ok => { if (ok) setupLogout(); });
-
     (async function init() {
       try {
         var me = await api.get('/api/auth/me');
@@ -381,9 +193,13 @@ authInit().then(ok => { if (ok) setupLogout(); });
       } catch (e) {
         location.href = '/login.html';
       }
+      lucide.createIcons();
     })();
 
-    
+    document.getElementById('logoutBtn').addEventListener('click', async function() {
+      try { await api.post('/api/auth/logout'); } catch (e) {}
+      location.href = '/login.html';
+    });
   </script>
 </body>
 </html>

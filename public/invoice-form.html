@@ -3,91 +3,53 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Create or edit an invoice — Invosis" />
-<title id="pageTitle">New Invoice — Invosis</title>
+<title>New Invoice — Invosis</title>
 <link rel="stylesheet" href="/style.css" />
-<style>
-  .topbar-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-  .user-chip { font-size: 13px; color: var(--text-muted, #888); }
-  .btn-logout {
-    padding: 5px 14px;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 7px;
-    color: #ccc;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-  }
-  .btn-logout:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
-</style>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js">
-  lucide.createIcons();
-</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
-    <div class="topbar">
+  <div class="topbar">
     <a class="brand" href="/index.html">
-      <div class="brand-icon"><i data-lucide="zap" style="width:14px;height:14px;color:#fff"></i></div>
+      <div class="brand-icon"><i data-lucide="zap" style="width:15px;height:15px;color:#fff;"></i></div>
       Invosis
     </a>
     <nav>
-      <a href="/index.html" class="active"><i data-lucide="layout-dashboard" style="width:15px;height:15px"></i> Invoices</a>
-      <a href="/clients.html"><i data-lucide="users" style="width:15px;height:15px"></i> Clients</a>
-      <a href="/settings.html"><i data-lucide="settings" style="width:15px;height:15px"></i> Settings</a>
-      <a href="/help.html"><i data-lucide="help-circle" style="width:15px;height:15px"></i> Help</a>
-    </nav>
-    <div class="topbar-right">
-      <span id="topbarUser" class="topbar-username"></span>
-      <button id="logoutBtn" class="icon-btn" title="Logout">
-        <i data-lucide="log-out" style="width:15px;height:15px"></i> Logout
-      </button>
-    </div>
-  </div>
-      Invosis
-    </a>
-    <nav>
-      <a href="/index.html">Invoices</a>
-      <a href="/clients.html">Clients</a>
-      <a href="/settings.html">Settings</a>
-      <a href="/users.html" id="navUsers" style="display:none;">Users</a>
-      <a href="/help.html">Help</a>
+      <a href="/index.html" class="active"><i data-lucide="file-text" style="width:14px;height:14px;margin-right:4px;"></i> Invoices</a>
+      <a href="/clients.html"><i data-lucide="users" style="width:14px;height:14px;margin-right:4px;"></i> Contacts</a>
+      <a href="/settings.html"><i data-lucide="settings" style="width:14px;height:14px;margin-right:4px;"></i> Settings</a>
+      <a href="/users.html" id="navUsers" style="display:none;"><i data-lucide="shield" style="width:14px;height:14px;margin-right:4px;"></i> Users</a>
+      <a href="/help.html"><i data-lucide="help-circle" style="width:14px;height:14px;margin-right:4px;"></i> Help</a>
     </nav>
     <div class="topbar-right">
       <span class="user-chip" id="topbarUser"></span>
-      <button class="btn-logout" id="logoutBtn">Logout</button>
+      <button class="btn-logout" id="logoutBtn"><i data-lucide="log-out" style="width:13px;height:13px;"></i> Logout</button>
     </div>
   </div>
 
   <div class="container">
     <div class="page-header">
-      <div class="row">
-        <a href="/index.html" class="btn btn-sm">&larr; Back</a>
+      <div class="row" style="gap:12px;">
+        <a class="btn" href="/index.html">&larr; Back</a>
         <h1 id="formTitle">New Invoice</h1>
-        <div class="status-bar" id="statusActions"></div>
       </div>
-      <div class="row">
-        <a class="btn" id="viewPdfBtn" style="display:none;" target="_blank">&#128196; View PDF</a>
-        <button class="btn btn-primary" id="saveBtn">&#10003; Save Invoice</button>
+      <div class="row" style="gap:8px;">
+        <div id="statusActions"></div>
+        <a id="viewPdfBtn" class="btn" target="_blank" style="display:none;"><i data-lucide="file-down" style="width:14px;height:14px;margin-right:4px;"></i> View PDF</a>
+        <button class="btn btn-primary" id="saveBtn"><i data-lucide="check" style="width:14px;height:14px;margin-right:4px;"></i> Save Invoice</button>
       </div>
     </div>
 
-    <!-- Client & Dates -->
+    <!-- Contact & Dates -->
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#128100;</div> Invoice Details</div>
+      <div class="panel-title"><i data-lucide="user" style="width:16px;height:16px;color:var(--accent);"></i> Invoice Details</div>
       <div class="grid-2">
         <div class="field">
-          <label>Client</label>
+          <label>Contact</label>
           <select id="clientId"></select>
         </div>
         <div class="field">
           <label>Invoice Number</label>
-          <input id="invoiceNumber" placeholder="Auto-generated" disabled style="opacity:0.5;" />
+          <input id="invoiceNumber" placeholder="Auto-generated (e.g. 0000001)" />
         </div>
       </div>
       <div class="grid-3">
@@ -108,11 +70,11 @@
 
     <!-- Saved Item Templates Bar -->
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#9889;</div> Line Items</div>
+      <div class="panel-title"><i data-lucide="list-plus" style="width:16px;height:16px;color:var(--accent);"></i> Line Items</div>
 
       <div id="savedItemsBar" class="saved-items-bar" style="display:none;">
         <span class="saved-items-label">Quick add:</span>
-        <div id="savedChips" class="row" style="gap:6px;flex:1;"></div>
+        <div id="savedChips" class="row" style="gap:6px;flex:1;flex-wrap:wrap;"></div>
       </div>
 
       <div class="items-table-wrap">
@@ -120,8 +82,8 @@
           <thead>
             <tr>
               <th>Description</th>
-              <th style="width:120px;">Rate</th>
               <th style="width:90px;">Qty</th>
+              <th style="width:120px;">Rate</th>
               <th class="num" style="width:110px;">Total</th>
               <th style="width:44px;"></th>
             </tr>
@@ -131,7 +93,7 @@
       </div>
 
       <div style="margin-top:12px;">
-        <button class="btn btn-sm" id="addItemBtn"><i data-lucide="plus"></i> Add Line Item</button>
+        <button class="btn btn-sm" id="addItemBtn">&#43; Add Line Item</button>
       </div>
 
       <!-- Totals -->
@@ -157,7 +119,7 @@
           </div>
           <div class="total-row final">
             <span>Amount Due</span>
-            <span id="sDue">$0.00</span>
+            <span id="sDue" style="color:var(--accent);font-size:16px;">$0.00</span>
           </div>
         </div>
       </div>
@@ -165,7 +127,7 @@
 
     <!-- Terms & Notes -->
     <div class="panel">
-      <div class="panel-title"><div class="icon">&#128203;</div> Terms &amp; Notes</div>
+      <div class="panel-title"><i data-lucide="file-text" style="width:16px;height:16px;color:var(--accent);"></i> Terms &amp; Notes</div>
       <div class="field">
         <label>Terms / Payment Information</label>
         <textarea id="terms" rows="4"></textarea>
@@ -179,30 +141,6 @@
 
   <script src="/app.js"></script>
   <script>
-
-async function authInit() {
-  try {
-    const me = await fetch('/api/auth/me').then(r => { if (!r.ok) throw new Error(); return r.json(); });
-    const nameEl = document.getElementById('topbarUser');
-    if (nameEl) nameEl.textContent = me.name;
-    if (me.role === 'admin') { window.location.href = '/users.html'; return false; }
-  } catch(e) {
-    window.location.href = '/login.html';
-    return false;
-  }
-  return true;
-}
-
-function setupLogout() {
-  const btn = document.getElementById('logoutBtn');
-  if (btn) btn.addEventListener('click', async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    window.location.href = '/login.html';
-  });
-}
-
-authInit().then(ok => { if (ok) setupLogout(); });
-
     const params = new URLSearchParams(location.search);
     const invoiceId = params.get('id');
     let itemCounter = 0;
@@ -224,13 +162,13 @@ authInit().then(ok => { if (ok) setupLogout(); });
         chip.innerHTML = t.name + (t.rate ? ' <span class="chip-rate">$' + money(t.rate) + '</span>' : '');
         chip.title = (t.description || t.name) + (t.rate ? ' — $' + money(t.rate) : '');
         chip.addEventListener('click', function() {
-          addItemRow({ description: t.description || t.name, rate: t.rate, qty: 1 });
+          addItemRow({ description: t.description || t.name, qty: 1, rate: t.rate });
         });
         chips.appendChild(chip);
       });
     }
 
-    // ── Line item rows ──
+    // ── Line item rows: Qty before Rate ──
     function addItemRow(item) {
       item = item || {};
       var id = 'item-' + (itemCounter++);
@@ -239,25 +177,24 @@ authInit().then(ok => { if (ok) setupLogout(); });
 
       var descVal = item.description || '';
       var subVal = item.sub_description || '';
-      var rateVal = item.rate != null ? item.rate : 0;
       var qtyVal = item.qty != null ? item.qty : 1;
+      var rateVal = item.rate != null ? item.rate : 0;
 
       tr.innerHTML =
         '<td>' +
           '<input type="text" class="i-desc" placeholder="Description" value="' + escAttr(descVal) + '" />' +
           '<input type="text" class="i-sub" placeholder="Sub-description (optional)" value="' + escAttr(subVal) + '" style="margin-top:4px;" />' +
         '</td>' +
-        '<td><input type="number" class="i-rate" value="' + rateVal + '" step="0.01" /></td>' +
         '<td><input type="number" class="i-qty" value="' + qtyVal + '" step="0.01" /></td>' +
+        '<td><input type="number" class="i-rate" value="' + rateVal + '" step="0.01" /></td>' +
         '<td class="num i-total">$0.00</td>' +
         '<td><button class="btn btn-sm btn-danger i-remove">&times;</button></td>';
 
       document.getElementById('itemsBody').appendChild(tr);
       tr.querySelector('.i-remove').addEventListener('click', function() { tr.remove(); recalc(); });
-      tr.querySelectorAll('.i-rate, .i-qty').forEach(function(el) { el.addEventListener('input', recalc); });
+      tr.querySelectorAll('.i-qty, .i-rate').forEach(function(el) { el.addEventListener('input', recalc); });
       recalc();
 
-      // Focus description if empty
       if (!descVal) tr.querySelector('.i-desc').focus();
     }
 
@@ -268,9 +205,9 @@ authInit().then(ok => { if (ok) setupLogout(); });
     function recalc() {
       var subtotal = 0;
       document.querySelectorAll('#itemsBody tr').forEach(function(tr) {
-        var rate = Number(tr.querySelector('.i-rate').value) || 0;
         var qty = Number(tr.querySelector('.i-qty').value) || 0;
-        var lineTotal = rate * qty;
+        var rate = Number(tr.querySelector('.i-rate').value) || 0;
+        var lineTotal = qty * rate;
         tr.querySelector('.i-total').textContent = '$' + money(lineTotal);
         subtotal += lineTotal;
       });
@@ -293,8 +230,8 @@ authInit().then(ok => { if (ok) setupLogout(); });
         items.push({
           description: description,
           sub_description: tr.querySelector('.i-sub').value.trim(),
-          rate: Number(tr.querySelector('.i-rate').value) || 0,
-          qty: Number(tr.querySelector('.i-qty').value) || 0
+          qty: Number(tr.querySelector('.i-qty').value) || 0,
+          rate: Number(tr.querySelector('.i-rate').value) || 0
         });
       });
       return items;
@@ -304,7 +241,7 @@ authInit().then(ok => { if (ok) setupLogout(); });
       var clients = await api.get('/api/clients');
       var select = document.getElementById('clientId');
       if (clients.length === 0) {
-        select.innerHTML = '<option value="">No clients yet — add one first</option>';
+        select.innerHTML = '<option value="">No contacts yet — add one first</option>';
       } else {
         select.innerHTML = clients.map(function(c) {
           return '<option value="' + c.id + '">' + c.name + '</option>';
@@ -368,9 +305,10 @@ authInit().then(ok => { if (ok) setupLogout(); });
 
     document.getElementById('saveBtn').addEventListener('click', async function() {
       var clientId = document.getElementById('clientId').value;
-      if (!clientId) { toast('Select or create a client first'); return; }
+      if (!clientId) { toast('Select or create a contact first'); return; }
       var payload = {
         client_id: Number(clientId),
+        invoice_number: document.getElementById('invoiceNumber').value.trim() || undefined,
         date_of_issue: document.getElementById('dateOfIssue').value,
         due_date: document.getElementById('dueDate').value,
         tax_rate: Number(document.getElementById('taxRate').value) || 0,
@@ -395,15 +333,31 @@ authInit().then(ok => { if (ok) setupLogout(); });
       }
     });
 
-
     // ── Auth guard + topbar ──
-    
+    (async function authInit() {
+      try {
+        var me = await api.get('/api/auth/me');
+        if (!me || !me.id) { location.href = '/login.html'; return; }
+        document.getElementById('topbarUser').textContent = me.name || me.email;
+        if (me.role === 'admin') {
+          var nu = document.getElementById('navUsers');
+          if (nu) nu.style.display = '';
+        }
+      } catch (e) {
+        location.href = '/login.html';
+      }
+      lucide.createIcons();
+    })();
 
-    
+    document.getElementById('logoutBtn').addEventListener('click', async function() {
+      try { await api.post('/api/auth/logout'); } catch (e) {}
+      location.href = '/login.html';
+    });
 
     (async function() {
       if (!invoiceId) await loadClients();
       await Promise.all([loadInvoice(), loadSavedItems()]);
+      lucide.createIcons();
     })();
   </script>
 </body>

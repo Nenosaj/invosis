@@ -256,18 +256,43 @@
       el.innerHTML = badge(invoice.status);
       if (invoice.status === 'draft') {
         var btn = document.createElement('button');
-        btn.className = 'btn btn-sm';
-        btn.textContent = 'Mark as Sent';
-        btn.onclick = async function() { await api.post('/api/invoices/' + invoiceId + '/send'); location.reload(); };
+        btn.className = 'btn btn-sm btn-primary';
+        btn.innerHTML = '<i data-lucide="send" style="width:13px;height:13px;margin-right:3px;"></i> Send Invoice';
+        btn.onclick = async function() {
+          btn.disabled = true;
+          btn.innerHTML = '<i data-lucide="loader" style="width:13px;height:13px;margin-right:3px;"></i> Sending...';
+          lucide.createIcons();
+          try {
+            await api.post('/api/invoices/' + invoiceId + '/send');
+            toast('Invoice sent!');
+            setTimeout(function() { location.reload(); }, 500);
+          } catch(e) {
+            toast('Error: ' + e.message);
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="send" style="width:13px;height:13px;margin-right:3px;"></i> Send Invoice';
+            lucide.createIcons();
+          }
+        };
         el.appendChild(btn);
       }
       if (invoice.status === 'sent' || invoice.status === 'overdue') {
         var btn2 = document.createElement('button');
         btn2.className = 'btn btn-sm';
-        btn2.textContent = 'Mark as Paid';
-        btn2.onclick = async function() { await api.post('/api/invoices/' + invoiceId + '/mark-paid'); location.reload(); };
+        btn2.innerHTML = '<i data-lucide="check-circle" style="width:13px;height:13px;margin-right:3px;"></i> Mark as Paid';
+        btn2.onclick = async function() {
+          btn2.disabled = true;
+          try {
+            await api.post('/api/invoices/' + invoiceId + '/mark-paid');
+            toast('Marked as paid!');
+            setTimeout(function() { location.reload(); }, 500);
+          } catch(e) {
+            toast('Error: ' + e.message);
+            btn2.disabled = false;
+          }
+        };
         el.appendChild(btn2);
       }
+      lucide.createIcons();
     }
 
     async function loadInvoice() {

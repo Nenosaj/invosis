@@ -108,7 +108,8 @@ const DEFAULT_USER_SETTINGS = {
   smtp_user: '',
   smtp_pass: '',
   email_invoice_subject: 'Invoice {number} from {business}',
-  email_reminder_cooldown_days: '3'
+  email_reminder_cooldown_days: '3',
+  auto_send_on_issue_date: 'true'
 };
 
 function seedUserSettings(userId) {
